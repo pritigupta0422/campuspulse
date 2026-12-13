@@ -1,12 +1,26 @@
-import React from 'react';
-import { Bell, CheckCheck } from 'lucide-react';
+import React, { useState } from 'react';
+import { Bell, CheckCheck, Sparkles, Loader2 } from 'lucide-react';
 
 export default function NotificationPanel({
   notifications,
   onMarkRead,
   onMarkAllRead,
+  onRunReminders,
 }) {
+  const [remLoading, setRemLoading] = useState(false);
   const unreadCount = notifications.filter((n) => n.unread).length;
+
+  const handleReminders = async () => {
+    if (!onRunReminders || remLoading) return;
+    setRemLoading(true);
+    try {
+      await onRunReminders();
+    } catch {
+      // handled via toast/state
+    } finally {
+      setRemLoading(false);
+    }
+  };
 
   return (
     <div className="rounded-[18px] bg-[#15161C] border border-white/[0.08] p-4">
@@ -23,16 +37,34 @@ export default function NotificationPanel({
           )}
         </div>
 
-        {unreadCount > 0 && (
-          <button
-            type="button"
-            onClick={onMarkAllRead}
-            className="inline-flex items-center gap-1 text-[10px] text-[#92929D] hover:text-white cursor-pointer"
-          >
-            <CheckCheck className="w-3 h-3" />
-            <span>Mark read</span>
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {onRunReminders && (
+            <button
+              type="button"
+              onClick={handleReminders}
+              disabled={remLoading}
+              title="Generate Smart AI Reminders"
+              className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-300 hover:text-emerald-200 cursor-pointer disabled:opacity-50"
+            >
+              {remLoading ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                <Sparkles className="w-3 h-3" />
+              )}
+              <span>AI Remind</span>
+            </button>
+          )}
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              onClick={onMarkAllRead}
+              className="inline-flex items-center gap-1 text-[10px] text-[#92929D] hover:text-white cursor-pointer"
+            >
+              <CheckCheck className="w-3 h-3" />
+              <span>Mark read</span>
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="space-y-2">

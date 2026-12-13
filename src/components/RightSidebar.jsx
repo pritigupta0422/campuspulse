@@ -31,6 +31,7 @@ export default function RightSidebar({
   notifications,
   onMarkRead,
   onMarkAllRead,
+  onRunReminders,
 }) {
   const countdown = useCountdown(nextEvent?.isoDate || '2026-12-18T09:00:00+05:30');
 
@@ -173,6 +174,7 @@ export default function RightSidebar({
         notifications={notifications}
         onMarkRead={onMarkRead}
         onMarkAllRead={onMarkAllRead}
+        onRunReminders={onRunReminders}
       />
     </aside>
   );

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -9,6 +9,8 @@ import {
   CheckCircle2,
   Clock,
   Mail,
+  Sparkles,
+  Loader2,
 } from 'lucide-react';
 import { useCampus } from '../context/useCampus';
 import EventCard from '../components/EventCard';
@@ -17,8 +19,27 @@ export default function EventDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { events, toggleRegister, toggleSave } = useCampus();
+  const [aiSummary, setAiSummary] = useState(null);
+  const [sumLoading, setSumLoading] = useState(false);
+  const [sumError, setSumError] = useState(null);
 
   const event = events.find((e) => e.id === id);
+
+  const handleSummarize = async () => {
+    if (!event || sumLoading) return;
+    setSumError(null);
+    setSumLoading(true);
+    try {
+      const res = await fetch(`/api/ai/events/${event.id}/summary`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to summarize event');
+      setAiSummary(data);
+    } catch (err) {
+      setSumError(err.message);
+    } finally {
+      setSumLoading(false);
+    }
+  };
 
   if (!event) {
     return (
@@ -109,6 +130,64 @@ export default function EventDetails() {
                 <Mail className="w-3.5 h-3.5" />
                 <span>{event.organizerEmail}</span>
               </a>
+            </div>
+
+            {/* 4. AI Event Summarizer */}
+            <div className="rounded-[16px] bg-[#0E0F14] border border-emerald-500/25 p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-emerald-400" />
+                  <h2 className="font-display text-sm font-semibold text-white">
+                    AI Event Summary
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSummarize}
+                  disabled={sumLoading}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-[11px] font-semibold text-emerald-200 cursor-pointer disabled:opacity-50"
+                >
+                  {sumLoading ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3 h-3" />
+                  )}
+                  <span>{aiSummary ? 'Refresh Summary' : 'Summarize with Gemini'}</span>
+                </button>
+              </div>
+
+              {sumError && <p className="text-xs text-rose-300">{sumError}</p>}
+
+              {aiSummary ? (
+                <div className="space-y-2.5 text-xs">
+                  <p className="text-[#D0D0DC] leading-relaxed">{aiSummary.summary}</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    <div>
+                      <p className="text-[#92929D] font-medium">Highlights</p>
+                      <ul className="list-disc list-inside text-white mt-1 space-y-0.5">
+                        {aiSummary.highlights?.map((h, i) => (
+                          <li key={i}>{h}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div>
+                      <p className="text-[#92929D] font-medium">Before Attending</p>
+                      <ul className="list-disc list-inside text-white mt-1 space-y-0.5">
+                        {aiSummary.beforeAttending?.map((b, i) => (
+                          <li key={i}>{b}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-emerald-300 pt-1">
+                    Eligibility: {aiSummary.eligibility}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs text-[#92929D]">
+                  Click "Summarize with Gemini" for verified highlights, eligibility, and pre-event checklist.
+                </p>
+              )}
             </div>
           </div>
 

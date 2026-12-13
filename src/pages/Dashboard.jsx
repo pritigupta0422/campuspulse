@@ -1,6 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, X, CalendarDays } from 'lucide-react';
+import { Search, X, CalendarDays, Sparkles, Loader2 } from 'lucide-react';
 import { useCampus } from '../context/useCampus';
 import HeroBanner from '../components/HeroBanner';
 import CategoryCards from '../components/CategoryCards';
@@ -25,7 +25,28 @@ export default function Dashboard() {
     toggleSave,
     markNotificationRead,
     markAllNotificationsRead,
+    runSmartReminders,
+    geminiConfigured,
   } = useCampus();
+
+  const [recs, setRecs] = useState([]);
+  const [recsLoading, setRecsLoading] = useState(false);
+  const [recsError, setRecsError] = useState(null);
+
+  const loadRecommendations = async () => {
+    setRecsError(null);
+    setRecsLoading(true);
+    try {
+      const res = await fetch('/api/ai/recommendations');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to load recommendations');
+      setRecs(data.recommendations || []);
+    } catch (err) {
+      setRecsError(err.message);
+    } finally {
+      setRecsLoading(false);
+    }
+  };
 
   const featuredEvent = useMemo(
     () => events.find((e) => e.featured) || events[0],
@@ -107,6 +128,74 @@ export default function Dashboard() {
             onRegister={toggleRegister}
           />
 
+          {/* AI Personalized Recommendations */}
+          <section className="rounded-[18px] bg-[#15161C]/80 border border-emerald-500/20 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3.5">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-emerald-400" />
+                <div>
+                  <h2 className="font-display text-sm sm:text-base font-semibold text-white">
+                    AI Recommendations For You
+                  </h2>
+                  <p className="text-[11px] text-[#92929D]">
+                    Tailored to your KIIT department, year, interests, and saved events
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={loadRecommendations}
+                disabled={recsLoading}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-xs font-semibold text-emerald-200 cursor-pointer disabled:opacity-50"
+              >
+                {recsLoading ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="w-3.5 h-3.5" />
+                )}
+                <span>{recs.length > 0 ? 'Refresh Picks' : 'Get Gemini Picks'}</span>
+              </button>
+            </div>
+
+            {recsError && <p className="text-xs text-rose-300 mb-2">{recsError}</p>}
+
+            {recs.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {recs.map((rec) => {
+                  const ev = events.find((e) => e.id === rec.eventId);
+                  if (!ev) return null;
+                  return (
+                    <Link
+                      key={rec.eventId}
+                      to={`/events/${ev.id}`}
+                      className="rounded-[14px] bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.08] p-3.5 transition-colors"
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                          {ev.category}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 text-[10px] font-bold">
+                          {rec.matchScore}% Match
+                        </span>
+                      </div>
+                      <p className="text-sm font-semibold text-white">{ev.title}</p>
+                      <p className="text-xs text-[#B4B4C2] mt-1 leading-relaxed">
+                        {rec.reason}
+                      </p>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-xs text-[#92929D]">
+                {geminiConfigured
+                  ? 'Click "Get Gemini Picks" to generate personalized event recommendations with explanations.'
+                  : 'Connect GEMINI_API_KEY on the backend to unlock live Gemini recommendations.'}
+              </p>
+            )}
+          </section>
+
           {/* Upcoming Events Horizontal Collection */}
           <section className="rounded-[18px] bg-[#15161C]/70 border border-white/[0.08] p-4 sm:p-5">
             <div className="flex items-center justify-between mb-4">
@@ -157,6 +246,7 @@ export default function Dashboard() {
             notifications={notifications}
             onMarkRead={markNotificationRead}
             onMarkAllRead={markAllNotificationsRead}
+            onRunReminders={runSmartReminders}
           />
         </div>
       </div>

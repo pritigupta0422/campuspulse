@@ -1,5 +1,6 @@
 import React from 'react';
-import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Sparkles } from 'lucide-react';
+import { HashRouter, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import { CampusProvider } from './context/CampusContext';
 import { useCampus } from './context/useCampus';
 import Sidebar from './components/Sidebar';
@@ -10,9 +11,12 @@ import Calendar from './pages/Calendar';
 import Notices from './pages/Notices';
 import EventDetails from './pages/EventDetails';
 import Profile from './pages/Profile';
+import Assistant from './pages/Assistant';
+import OrganizerStudio from './pages/OrganizerStudio';
 
 function AppShell() {
   const { events, profile, toast } = useCampus();
+  const location = useLocation();
   const registeredCount = events.filter((e) => e.registered).length;
   const savedCount = events.filter((e) => e.saved).length;
 
@@ -39,15 +43,28 @@ function AppShell() {
             <Route path="/deadlines" element={<Notices focusDeadlines />} />
             <Route path="/saved" element={<ExploreEvents savedOnly />} />
             <Route path="/events/:id" element={<EventDetails />} />
+            <Route path="/assistant" element={<Assistant />} />
+            <Route path="/organizer" element={<OrganizerStudio />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
       </div>
 
+      {/* Floating AI Assistant Button */}
+      {location.pathname !== '/assistant' && (
+        <Link
+          to="/assistant"
+          className="fixed bottom-20 md:bottom-6 right-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#17D059] to-teal-500 text-[#08090D] font-bold text-xs shadow-[0_8px_28px_rgba(23,208,89,0.4)] hover:scale-105 transition-transform"
+        >
+          <Sparkles className="w-4 h-4" />
+          <span>AI Assistant</span>
+        </Link>
+      )}
+
       {/* Live Action Toast */}
       {toast && (
-        <div className="fixed bottom-20 md:bottom-6 right-5 z-50 px-4 py-2.5 rounded-full bg-[#1D1E26]/95 backdrop-blur-xl border border-emerald-400/40 text-xs font-medium text-white shadow-[0_8px_30px_rgba(0,0,0,0.6)]">
+        <div className="fixed bottom-32 md:bottom-20 right-5 z-50 px-4 py-2.5 rounded-full bg-[#1D1E26]/95 backdrop-blur-xl border border-emerald-400/40 text-xs font-medium text-white shadow-[0_8px_30px_rgba(0,0,0,0.6)]">
           {toast}
         </div>
       )}

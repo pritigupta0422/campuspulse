@@ -14,6 +14,7 @@ const DEFAULT_PROFILE = {
   studentId: 'Roll: 23051042',
   department: 'School of Computer Engineering (KIIT)',
   year: 'B.Tech CSE · 3rd Year',
+  role: 'student',
   avatar:
     'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
   interests: ['Technology', 'Workshops', 'Entrepreneurship', 'Music and Entertainment'],
@@ -28,6 +29,7 @@ export function CampusProvider({ children }) {
   const [timeline, setTimeline] = useState(INITIAL_TIMELINE);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
   const [profile, setProfile] = useState(DEFAULT_PROFILE);
+  const [geminiConfigured, setGeminiConfigured] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -56,6 +58,7 @@ export function CampusProvider({ children }) {
         if (Array.isArray(data.timeline)) setTimeline(data.timeline);
         if (Array.isArray(data.notifications)) setNotifications(data.notifications);
         if (data.profile) setProfile(data.profile);
+        setGeminiConfigured(Boolean(data.geminiConfigured));
       })
       .catch(() => {
         // Fallback silently to seeded local state
@@ -181,6 +184,77 @@ export function CampusProvider({ children }) {
     [showToast]
   );
 
+  const runSmartReminders = useCallback(async () => {
+    const res = await fetch('/api/ai/reminders/run', { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Failed to generate AI reminders');
+    }
+    if (Array.isArray(data.notifications)) {
+      setNotifications(data.notifications);
+    }
+    showToast(`Generated ${data.created?.length || 0} smart AI reminders`);
+    return data.created || [];
+  }, [showToast]);
+
+  const publishOrganizerEvent = useCallback(
+    async (payload) => {
+      const res = await fetch('/api/events', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-campus-role': profile.role || 'student',
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to publish event');
+      }
+      if (data.event) {
+        setEvents((prev) => [data.event, ...prev]);
+      }
+      if (Array.isArray(data.notifications)) {
+        setNotifications(data.notifications);
+      }
+      showToast(`Published: ${data.event.title}`);
+      return data.event;
+    },
+    [profile.role, showToast]
+  );
+
+  const updateOrganizerEvent = useCallback(
+    async (eventId, updates) => {
+      const res = await fetch(`/api/events/${eventId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-campus-role': profile.role || 'student',
+        },
+        body: JSON.stringify(updates),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to update event');
+      }
+      if (data.event) {
+        setEvents((prev) =>
+          prev.map((e) => (e.id === eventId ? data.event : e))
+        );
+      }
+      if (Array.isArray(data.notifications)) {
+        setNotifications(data.notifications);
+      }
+      showToast(
+        data.notification
+          ? 'Event updated & registered students notified'
+          : 'Event updated'
+      );
+      return data;
+    },
+    [profile.role, showToast]
+  );
+
   const value = {
     events,
     notices,
@@ -188,6 +262,7 @@ export function CampusProvider({ children }) {
     timeline,
     notifications,
     profile,
+    geminiConfigured,
     searchQuery,
     setSearchQuery,
     selectedCategory,
@@ -197,6 +272,9 @@ export function CampusProvider({ children }) {
     markNotificationRead,
     markAllNotificationsRead,
     updateProfile,
+    runSmartReminders,
+    publishOrganizerEvent,
+    updateOrganizerEvent,
     toast,
   };
 

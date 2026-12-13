@@ -121,10 +121,10 @@ export default function OrganizerStudio() {
     <div className="max-w-5xl flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
             Organizer AI Studio
           </h1>
-          <p className="text-xs text-[#92929D] mt-0.5">
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
             Draft event copy with Gemini (approval required) and push schedule change alerts
           </p>
         </div>
@@ -132,8 +132,8 @@ export default function OrganizerStudio() {
         <span
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border ${
             isOrganizer
-              ? 'bg-violet-500/20 border-violet-400/40 text-violet-200'
-              : 'bg-white/[0.05] border-white/[0.1] text-[#92929D]'
+              ? 'bg-[var(--bg-elevated)] border-[var(--border-hover)] text-[var(--text-primary)]'
+              : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
           }`}
         >
           <ShieldCheck className="w-4 h-4" />
@@ -153,10 +153,10 @@ export default function OrganizerStudio() {
               setGenError(err.message);
             }
           }}
-          className="rounded-[18px] bg-[#15161C] border border-violet-400/35 p-4 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          className="rounded-[18px] bg-[var(--bg-card)] border border-[var(--border-hover)] p-4 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
-          <span className="inline-flex items-center gap-2 text-[#D0D0DC]">
-            <Lock className="w-4 h-4 text-violet-400" />
+          <span className="inline-flex items-center gap-2 text-[var(--text-primary)]">
+            <Lock className="w-4 h-4 text-[var(--text-primary)]" />
             Organizer authentication is required to generate drafts or modify official campus events.
           </span>
           <div className="flex items-center gap-2">
@@ -166,11 +166,11 @@ export default function OrganizerStudio() {
               value={passcode}
               onChange={(e) => setPasscode(e.target.value)}
               placeholder="Admin / Organizer passcode"
-              className="px-3.5 py-1.5 rounded-full bg-[#08090D] border border-white/[0.12] text-white"
+              className="px-3.5 py-1.5 rounded-full bg-[var(--bg-input)] border border-white/[0.12] text-[var(--text-primary)]"
             />
             <button
               type="submit"
-              className="px-4 py-1.5 rounded-full bg-violet-500 text-white font-semibold shrink-0 cursor-pointer"
+              className="px-4 py-1.5 rounded-full bg-[var(--accent-primary)] text-[var(--text-on-accent)] font-semibold shrink-0 cursor-pointer"
             >
               Sign In
             </button>
@@ -179,18 +179,18 @@ export default function OrganizerStudio() {
       )}
 
       {genError && (
-        <div className="rounded-[16px] bg-rose-500/10 border border-rose-500/30 p-3.5 flex items-start gap-2.5 text-xs text-rose-200">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+        <div className="rounded-[16px] bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] p-3.5 flex items-start gap-2.5 text-xs text-[var(--status-danger-text)]">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[var(--status-danger-text)]" />
           <span>{genError}</span>
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* 7. AI Event Description Generator */}
-        <section className="lg:col-span-7 rounded-[20px] bg-[#15161C] border border-white/[0.08] p-5 space-y-4">
+        <section className="lg:col-span-7 rounded-[20px] bg-[var(--bg-card)] border border-[var(--border-subtle)] p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-violet-400" />
-            <h2 className="font-display text-base font-semibold text-white">
+            <Sparkles className="w-4 h-4 text-[var(--text-primary)]" />
+            <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
               AI Event Description Generator
             </h2>
           </div>
@@ -202,13 +202,13 @@ export default function OrganizerStudio() {
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               placeholder="Event Title (e.g., Cloud Native KIIT Workshop)"
-              className="w-full px-3.5 py-2.5 rounded-[12px] bg-[#08090D] border border-white/[0.08] text-white"
+              className="w-full px-3.5 py-2.5 rounded-[12px] bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="px-3.5 py-2.5 rounded-[12px] bg-[#08090D] border border-white/[0.08] text-white"
+                className="px-3.5 py-2.5 rounded-[12px] bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
               >
                 {CATEGORIES.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -222,7 +222,7 @@ export default function OrganizerStudio() {
                 value={form.organizer}
                 onChange={(e) => setForm({ ...form, organizer: e.target.value })}
                 placeholder="Organizer / Society"
-                className="px-3.5 py-2.5 rounded-[12px] bg-[#08090D] border border-white/[0.08] text-white"
+                className="px-3.5 py-2.5 rounded-[12px] bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
               />
             </div>
 
@@ -233,7 +233,7 @@ export default function OrganizerStudio() {
                 value={form.date}
                 onChange={(e) => setForm({ ...form, date: e.target.value })}
                 placeholder="Date (e.g., Dec 29, 2026)"
-                className="px-3.5 py-2.5 rounded-[12px] bg-[#08090D] border border-white/[0.08] text-white"
+                className="px-3.5 py-2.5 rounded-[12px] bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
               />
               <input
                 type="text"
@@ -241,7 +241,7 @@ export default function OrganizerStudio() {
                 value={form.time}
                 onChange={(e) => setForm({ ...form, time: e.target.value })}
                 placeholder="Time"
-                className="px-3.5 py-2.5 rounded-[12px] bg-[#08090D] border border-white/[0.08] text-white"
+                className="px-3.5 py-2.5 rounded-[12px] bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
               />
             </div>
 
@@ -252,21 +252,21 @@ export default function OrganizerStudio() {
                 value={form.location}
                 onChange={(e) => setForm({ ...form, location: e.target.value })}
                 placeholder="Venue"
-                className="px-3.5 py-2.5 rounded-[12px] bg-[#08090D] border border-white/[0.08] text-white"
+                className="px-3.5 py-2.5 rounded-[12px] bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
               />
               <input
                 type="text"
                 value={form.audience}
                 onChange={(e) => setForm({ ...form, audience: e.target.value })}
                 placeholder="Target Audience"
-                className="px-3.5 py-2.5 rounded-[12px] bg-[#08090D] border border-white/[0.08] text-white"
+                className="px-3.5 py-2.5 rounded-[12px] bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
               />
             </div>
 
             <button
               type="submit"
               disabled={!isOrganizer || genLoading || !form.title.trim()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-[#08090D] font-bold disabled:opacity-45 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] font-bold disabled:opacity-45 cursor-pointer"
             >
               {genLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -279,16 +279,16 @@ export default function OrganizerStudio() {
 
           {/* Draft Review & Organizer Approval */}
           {draft && (
-            <div className="rounded-[16px] bg-[#08090D] border border-violet-400/35 p-4 space-y-3 text-xs">
+            <div className="rounded-[16px] bg-[var(--bg-input)] border border-[var(--border-hover)] p-4 space-y-3 text-xs">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-violet-300">
+                <span className="font-semibold text-[var(--text-primary)]">
                   AI Draft Ready — Review & Approve
                 </span>
                 <button
                   type="button"
                   onClick={handleApprovePublish}
                   disabled={publishing}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-violet-500 text-[#08090D] font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] font-bold cursor-pointer"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>{publishing ? 'Publishing...' : 'Approve & Publish'}</span>
@@ -296,38 +296,38 @@ export default function OrganizerStudio() {
               </div>
 
               <div>
-                <p className="text-[#92929D] font-medium">Description</p>
-                <p className="text-white mt-0.5 leading-relaxed">{draft.description}</p>
+                <p className="text-[var(--text-secondary)] font-medium">Description</p>
+                <p className="text-[var(--text-primary)] mt-0.5 leading-relaxed">{draft.description}</p>
               </div>
               <div>
-                <p className="text-[#92929D] font-medium">Campus Announcement</p>
-                <p className="text-white mt-0.5">{draft.announcement}</p>
+                <p className="text-[var(--text-secondary)] font-medium">Campus Announcement</p>
+                <p className="text-[var(--text-primary)] mt-0.5">{draft.announcement}</p>
               </div>
               <div>
-                <p className="text-[#92929D] font-medium">Highlights</p>
-                <ul className="list-disc list-inside text-white mt-0.5 space-y-0.5">
+                <p className="text-[var(--text-secondary)] font-medium">Highlights</p>
+                <ul className="list-disc list-inside text-[var(--text-primary)] mt-0.5 space-y-0.5">
                   {draft.highlights?.map((h, i) => (
                     <li key={i}>{h}</li>
                   ))}
                 </ul>
               </div>
               <div>
-                <p className="text-[#92929D] font-medium">Social Media Caption</p>
-                <p className="text-violet-200 mt-0.5">{draft.socialCaption}</p>
+                <p className="text-[var(--text-secondary)] font-medium">Social Media Caption</p>
+                <p className="text-[var(--text-primary)] mt-0.5">{draft.socialCaption}</p>
               </div>
             </div>
           )}
         </section>
 
         {/* 6. Event Change Detection */}
-        <section className="lg:col-span-5 rounded-[20px] bg-[#15161C] border border-white/[0.08] p-5 space-y-4">
+        <section className="lg:col-span-5 rounded-[20px] bg-[var(--bg-card)] border border-[var(--border-subtle)] p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <Edit3 className="w-4 h-4 text-purple-400" />
-            <h2 className="font-display text-base font-semibold text-white">
+            <Edit3 className="w-4 h-4 text-[var(--text-primary)]" />
+            <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
               Event Change Detection
             </h2>
           </div>
-          <p className="text-xs text-[#92929D]">
+          <p className="text-xs text-[var(--text-secondary)]">
             Updating date, time, or venue automatically detects changes and notifies registered students via Gemini.
           </p>
 
@@ -335,7 +335,7 @@ export default function OrganizerStudio() {
             <select
               value={selectedEventId}
               onChange={(e) => handleSelectEvent(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-[12px] bg-[#08090D] border border-white/[0.08] text-white"
+              className="w-full px-3.5 py-2.5 rounded-[12px] bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
             >
               {events.map((ev) => (
                 <option key={ev.id} value={ev.id}>
@@ -349,27 +349,27 @@ export default function OrganizerStudio() {
               value={editDate}
               onChange={(e) => setEditDate(e.target.value)}
               placeholder="Date"
-              className="w-full px-3.5 py-2.5 rounded-[12px] bg-[#08090D] border border-white/[0.08] text-white"
+              className="w-full px-3.5 py-2.5 rounded-[12px] bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
             />
             <input
               type="text"
               value={editTime}
               onChange={(e) => setEditTime(e.target.value)}
               placeholder="Time"
-              className="w-full px-3.5 py-2.5 rounded-[12px] bg-[#08090D] border border-white/[0.08] text-white"
+              className="w-full px-3.5 py-2.5 rounded-[12px] bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
             />
             <input
               type="text"
               value={editLocation}
               onChange={(e) => setEditLocation(e.target.value)}
               placeholder="Venue"
-              className="w-full px-3.5 py-2.5 rounded-[12px] bg-[#08090D] border border-white/[0.08] text-white"
+              className="w-full px-3.5 py-2.5 rounded-[12px] bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
             />
 
             <button
               type="submit"
               disabled={!isOrganizer || updating}
-              className="w-full py-2.5 rounded-full bg-white/[0.1] hover:bg-violet-500/25 border border-white/[0.1] text-white font-semibold disabled:opacity-45 cursor-pointer"
+              className="w-full py-2.5 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-semibold disabled:opacity-45 cursor-pointer"
             >
               {updating ? 'Detecting Changes & Notifying...' : 'Save & Notify Registered Students'}
             </button>

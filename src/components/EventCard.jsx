@@ -7,20 +7,20 @@ import { FEE_STATUS } from '../data/events';
 function FeeBadge({ feeStatus, entryFee }) {
   if (feeStatus === FEE_STATUS.FREE_CONFIRMED) {
     return (
-      <span className="px-2.5 py-0.5 rounded-full bg-violet-500/20 border border-violet-400/40 text-xs font-bold text-violet-300">
+      <span className="px-2.5 py-0.5 rounded-full bg-[var(--status-success-bg)] border border-[var(--status-success-border)] text-xs font-bold text-[var(--status-success-text)]">
         FREE
       </span>
     );
   }
   if (feeStatus === FEE_STATUS.PAID_CONFIRMED) {
     return (
-      <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-xs font-semibold text-amber-200">
+      <span className="px-2.5 py-0.5 rounded-full bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] text-xs font-semibold text-[var(--status-warning-text)]">
         {entryFee || 'Paid'}
       </span>
     );
   }
   return (
-    <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/[0.1] text-xs text-[var(--text-secondary)]">
+    <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
       Fee TBA
     </span>
   );
@@ -92,7 +92,7 @@ export default function EventCard({
               }
             : undefined
         }
-        className="relative group rounded-[18px] bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-[var(--border-hover)] overflow-hidden flex flex-col h-full transition-colors duration-200"
+        className="relative group rounded-[18px] bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-[var(--border-hover)] shadow-[var(--shadow-card)] overflow-hidden flex flex-col h-full transition-colors duration-200"
       >
         {/* Soft cursor highlight overlay (mouse only) */}
         {enableTilt && (
@@ -101,13 +101,13 @@ export default function EventCard({
             className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-200"
             style={{
               opacity: glare.active ? 1 : 0,
-              background: `radial-gradient(240px circle at ${glare.x}% ${glare.y}%, rgba(167, 139, 250, 0.14), transparent 70%)`,
+              background: `radial-gradient(240px circle at ${glare.x}% ${glare.y}%, var(--card-glare), transparent 70%)`,
             }}
           />
         )}
 
         {/* Image */}
-        <div className="relative h-[140px] w-full overflow-hidden bg-[#1D1E26]">
+        <div className="relative h-[140px] w-full overflow-hidden bg-[var(--bg-elevated)]">
           <Link to={`/events/${event.id}`} className="block w-full h-full">
             <img
               src={event.image}
@@ -115,10 +115,16 @@ export default function EventCard({
               loading="lazy"
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#15161C] via-transparent to-black/30" />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(to top, var(--overlay-scrim-mid), transparent, var(--overlay-scrim-soft))',
+              }}
+            />
           </Link>
 
-          <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#08090D]/80 md:backdrop-blur-md border border-white/[0.1] text-xs font-medium text-violet-200">
+          <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[var(--overlay-pill-bg)] md:backdrop-blur-md border border-[var(--overlay-pill-border)] text-xs font-medium text-[var(--overlay-text)]">
             {event.category}
           </span>
 
@@ -128,8 +134,8 @@ export default function EventCard({
             aria-label={event.saved ? 'Unsave event' : 'Save event'}
             className={`relative z-30 absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center md:backdrop-blur-md border transition-colors cursor-pointer active:scale-90 ${
               event.saved
-                ? 'bg-violet-500/30 border-violet-400/50 text-violet-200'
-                : 'bg-[#08090D]/75 border-white/[0.1] text-[var(--text-secondary)] hover:text-white'
+                ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-[var(--text-on-accent)]'
+                : 'bg-[var(--bg-card)]/90 border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-card)]'
             }`}
           >
             <Bookmark className={`w-3.5 h-3.5 ${event.saved ? 'fill-current' : ''}`} />
@@ -147,7 +153,7 @@ export default function EventCard({
             </div>
 
             <Link to={`/events/${event.id}`}>
-              <h3 className="font-display text-sm font-semibold text-white group-hover:text-violet-200 transition-colors line-clamp-1">
+              <h3 className="font-display text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-text)] transition-colors line-clamp-1">
                 {event.title}
               </h3>
             </Link>
@@ -155,19 +161,19 @@ export default function EventCard({
               {event.organizer}
             </p>
 
-            <div className="flex flex-col gap-1 mt-2.5 text-xs text-[#B8B8C6]">
+            <div className="flex flex-col gap-1 mt-2.5 text-xs text-[var(--text-secondary)]">
               <span className="inline-flex items-center gap-1.5 truncate">
-                <Calendar className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+                <Calendar className="w-3.5 h-3.5 text-[var(--accent-text)] shrink-0" />
                 {event.date}
               </span>
               <span className="inline-flex items-center gap-1.5 truncate">
-                <MapPin className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                <MapPin className="w-3.5 h-3.5 text-[var(--accent-text)] shrink-0" />
                 {event.location}
               </span>
             </div>
           </div>
 
-          <div className="relative z-30 flex items-center justify-between pt-2.5 border-t border-white/[0.06]">
+          <div className="relative z-30 flex items-center justify-between pt-2.5 border-t border-[var(--border-subtle)]">
             <span className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)]">
               <Users className="w-3.5 h-3.5" />
               {event.registrations} going
@@ -178,7 +184,7 @@ export default function EventCard({
                 href={event.registrationUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/[0.08] hover:bg-violet-500/25 text-white border border-white/[0.08] transition-colors active:scale-95"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-card-hover)] text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors active:scale-95"
               >
                 <span>Official Reg</span>
                 <ExternalLink className="w-3 h-3" />
@@ -190,8 +196,8 @@ export default function EventCard({
                   onClick={() => onRegister(event.id)}
                   className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer active:scale-95 ${
                     event.registered
-                      ? 'bg-violet-500/15 text-violet-300 border border-violet-500/30'
-                      : 'bg-white/[0.08] hover:bg-violet-500/25 text-white border border-white/[0.08]'
+                      ? 'bg-[var(--status-success-bg)] text-[var(--status-success-text)] border border-[var(--status-success-border)]'
+                      : 'bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)]'
                   }`}
                 >
                   {event.registered ? (

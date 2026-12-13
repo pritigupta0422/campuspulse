@@ -15,7 +15,7 @@ import EmptyState from '../components/EmptyState';
 
 export default function Dashboard() {
   const {
-    events,
+    visibleEvents: events,
     notices,
     deadlines,
     timeline,
@@ -85,29 +85,29 @@ export default function Dashboard() {
       {/* Top Bar: Search & Quick Status */}
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg sm:text-xl font-bold text-white">
+          <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--text-primary)]">
             KIIT Campus Discovery
           </h2>
-          <p className="text-xs text-[#92929D]">
+          <p className="text-xs text-[var(--text-secondary)]">
             Your personalized KIIT University feed of events, deadlines, and notices
           </p>
         </div>
 
         <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 text-[#92929D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search events, clubs, venues..."
-            className="w-full pl-10 pr-9 py-2.5 rounded-full bg-[#15161C] border border-white/[0.08] text-xs sm:text-[13px] text-white placeholder-[#92929D] focus:outline-none focus:border-violet-400/60 transition-colors"
+            className="w-full pl-10 pr-9 py-2.5 rounded-full bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs sm:text-[13px] text-[var(--text-primary)] placeholder-[var(--text-secondary)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="Clear search"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#92929D] hover:text-white cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] hover:text-[var(--accent-text)] cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -138,12 +138,12 @@ export default function Dashboard() {
           />
 
           {/* AI Personalized Recommendations */}
-          <section className="rounded-[18px] bg-[#15161C]/80 border border-violet-500/20 p-4 sm:p-5">
+          <section className="rounded-[18px] bg-[var(--bg-card)] border border-[var(--border-subtle)] p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-3.5">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-violet-400" />
+                <Sparkles className="w-4 h-4 text-[var(--text-primary)]" />
                 <div>
-                  <h2 className="font-display text-sm sm:text-base font-semibold text-white">
+                  <h2 className="font-display text-sm sm:text-base font-semibold text-[var(--text-primary)]">
                     AI Recommendations For You
                   </h2>
                   <p className="text-xs text-[var(--text-secondary)]">
@@ -156,7 +156,7 @@ export default function Dashboard() {
                 type="button"
                 onClick={loadRecommendations}
                 disabled={recsLoading}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-violet-500/15 hover:bg-violet-500/25 border border-violet-400/35 text-xs font-semibold text-violet-200 cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-elevated)] border border-[var(--border-hover)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer disabled:opacity-50"
               >
                 {recsLoading ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -167,7 +167,7 @@ export default function Dashboard() {
               </button>
             </div>
 
-            {recsError && <p className="text-xs text-rose-300 mb-2">{recsError}</p>}
+            {recsError && <p className="text-xs text-[var(--status-danger-text)] mb-2">{recsError}</p>}
 
             {recs.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -178,18 +178,18 @@ export default function Dashboard() {
                     <Link
                       key={rec.eventId}
                       to={`/events/${ev.id}`}
-                      className="rounded-[14px] bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.08] p-3.5 transition-colors"
+                      className="rounded-[14px] bg-[var(--bg-elevated)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] p-3.5 transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-violet-300">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
                           {ev.category}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 text-xs font-bold">
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs font-bold">
                           {rec.matchScore}% Match
                         </span>
                       </div>
-                      <p className="text-sm font-semibold text-white">{ev.title}</p>
-                      <p className="text-xs text-[#B4B4C2] mt-1 leading-relaxed">
+                      <p className="text-sm font-semibold text-[var(--text-primary)]">{ev.title}</p>
+                      <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
                         {rec.reason}
                       </p>
                     </Link>
@@ -197,7 +197,7 @@ export default function Dashboard() {
                 })}
               </div>
             ) : (
-              <p className="text-xs text-[#92929D]">
+              <p className="text-xs text-[var(--text-secondary)]">
                 {geminiConfigured
                   ? 'Click "Get Gemini Picks" to generate personalized event recommendations with explanations.'
                   : 'Connect GEMINI_API_KEY on the backend to unlock live Gemini recommendations.'}
@@ -206,17 +206,17 @@ export default function Dashboard() {
           </section>
 
           {/* Upcoming Events Horizontal Collection */}
-          <section className="rounded-[18px] bg-[#15161C]/70 border border-white/[0.08] p-4 sm:p-5">
+          <section className="rounded-[18px] bg-[var(--bg-card)] border border-[var(--border-subtle)] p-4 sm:p-5">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <CalendarDays className="w-4 h-4 text-purple-400" />
-                <h2 className="font-display text-sm sm:text-base font-semibold text-white">
+                <CalendarDays className="w-4 h-4 text-[var(--text-primary)]" />
+                <h2 className="font-display text-sm sm:text-base font-semibold text-[var(--text-primary)]">
                   Upcoming Events
                 </h2>
               </div>
               <Link
                 to="/calendar"
-                className="text-xs font-medium text-violet-300 hover:text-violet-200"
+                className="text-xs font-medium text-[var(--text-primary)] hover:text-[var(--text-primary)]"
               >
                 Open Calendar
               </Link>
@@ -241,7 +241,6 @@ export default function Dashboard() {
               />
             ) : (
               <div
-                data-lenis-prevent
                 className="flex items-stretch gap-3.5 overflow-x-auto no-scrollbar pb-1"
               >
                 {filteredEvents.map((event) => (

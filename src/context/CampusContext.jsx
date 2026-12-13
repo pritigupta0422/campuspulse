@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { apiUrl } from '../utils/api';
 import { CampusContext } from './useCampus';
 import { INITIAL_EVENTS, CATEGORIES } from '../data/events';
@@ -51,6 +51,16 @@ export function CampusProvider({ children }) {
   const isAuthenticated = Boolean(user && authToken);
   const isAdmin = Boolean(user && (user.role === 'admin' || user.role === 'organizer'));
   const profile = user || GUEST_PROFILE;
+
+  const visibleEvents = useMemo(
+    () =>
+      events.filter(
+        (e) =>
+          e.eventStatus === 'PUBLISHED' ||
+          (e.eventStatus === 'CANCELLED' && Boolean(e.registered))
+      ),
+    [events]
+  );
 
   const showToast = useCallback((message) => {
     if (toastTimerRef.current) {
@@ -409,10 +419,11 @@ export function CampusProvider({ children }) {
       if (data.event) {
         setEvents((prev) => prev.map((e) => (e.id === eventId ? data.event : e)));
       }
+      await refreshBootstrap();
       showToast(`Updated event (${action})`);
       return data.event;
     },
-    [authToken, showToast]
+    [authToken, refreshBootstrap, showToast]
   );
 
   const archiveOrDeleteEvent = useCallback(
@@ -425,9 +436,10 @@ export function CampusProvider({ children }) {
       if (!res.ok) throw new Error(data.error || 'Failed to delete/archive event');
       if (Array.isArray(data.events)) setEvents(data.events);
       if (Array.isArray(data.notifications)) setNotifications(data.notifications);
+      await refreshBootstrap();
       showToast(mode === 'hard' ? 'Event deleted permanently' : 'Event cancelled & archived');
     },
-    [authToken, showToast]
+    [authToken, refreshBootstrap, showToast]
   );
 
   const createCategory = useCallback(
@@ -486,6 +498,7 @@ export function CampusProvider({ children }) {
 
   const value = {
     events,
+    visibleEvents,
     categories,
     notices,
     deadlines,

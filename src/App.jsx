@@ -1,7 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { flushSync } from 'react-dom';
 import { Sparkles } from 'lucide-react';
 import { HashRouter, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
-import Lenis from 'lenis';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { CampusProvider } from './context/CampusContext';
 import { useCampus } from './context/useCampus';
@@ -19,57 +19,70 @@ import AdminDashboard from './pages/AdminDashboard';
 import Login from './pages/Login';
 
 function AppShell() {
-  const { events, profile, isAuthenticated, logout, toast } = useCampus();
+  const { visibleEvents: events, profile, isAuthenticated, logout, toast } = useCampus();
   const prefersReducedMotion = Boolean(useReducedMotion());
   const location = useLocation();
-  const lenisRef = useRef(null);
+
+  const [theme, setTheme] = useState(() => {
+    if (typeof document !== 'undefined') {
+      return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    }
+    return 'light';
+  });
+  const [showWipeDivider, setShowWipeDivider] = useState(false);
+  const isWipingRef = useRef(false);
+
+  const applyTheme = useCallback((nextTheme) => {
+    document.documentElement.setAttribute('data-theme', nextTheme);
+    try {
+      localStorage.setItem('campuspulse_theme', nextTheme);
+    } catch {
+      // ignore storage errors
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', nextTheme === 'dark' ? '#141414' : '#E5E7EB');
+    }
+    setTheme(nextTheme);
+  }, []);
+
+  const handleToggleTheme = useCallback(() => {
+    if (isWipingRef.current) return;
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!document.startViewTransition || reducedMotion) {
+      applyTheme(nextTheme);
+      return;
+    }
+
+    isWipingRef.current = true;
+    const transition = document.startViewTransition(() => {
+      flushSync(() => {
+        applyTheme(nextTheme);
+        setShowWipeDivider(true);
+      });
+    });
+
+    transition.finished
+      .catch(() => {})
+      .finally(() => {
+        setShowWipeDivider(false);
+        isWipingRef.current = false;
+      });
+  }, [theme, applyTheme]);
 
   const registeredCount = events.filter((e) => e.registered).length;
   const savedCount = events.filter((e) => e.saved).length;
 
   useEffect(() => {
-    const isTouchDevice =
-      typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
-    if (isTouchDevice || prefersReducedMotion) {
-      lenisRef.current = null;
-      return undefined;
-    }
-
-    const lenis = new Lenis({
-      duration: 1.05,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
-      touchMultiplier: 1,
-    });
-    lenisRef.current = lenis;
-
-    let rafId = 0;
-    function raf(time) {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    }
-    rafId = requestAnimationFrame(raf);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      lenis.destroy();
-      lenisRef.current = null;
-    };
-  }, [prefersReducedMotion]);
-
-  useEffect(() => {
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(0, { immediate: true });
-    }
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
   return (
     <div className="min-h-screen w-full bg-[var(--bg-app)] text-[var(--text-primary)] relative overflow-x-hidden pt-16 md:pt-0 pb-24 md:pb-6">
-      {/* Ambient background glows (desktop only to avoid heavy mobile blur) */}
-      <div className="hidden md:block fixed top-[-140px] left-[15%] w-[460px] h-[460px] rounded-full bg-violet-700/10 blur-[130px] pointer-events-none" />
-      <div className="hidden md:block fixed bottom-[-140px] right-[10%] w-[420px] h-[420px] rounded-full bg-purple-700/10 blur-[130px] pointer-events-none" />
-
       <div className="max-w-[1520px] mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-5 flex items-start gap-4 lg:gap-5 relative z-10">
         <Sidebar
           registeredCount={registeredCount}
@@ -77,6 +90,8 @@ function AppShell() {
           profile={profile}
           isAuthenticated={isAuthenticated}
           onLogout={logout}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
         />
 
         <main className="flex-1 min-w-0">
@@ -117,7 +132,7 @@ function AppShell() {
       {location.pathname !== '/assistant' && (
         <Link
           to="/assistant"
-          className="fixed bottom-24 md:bottom-6 right-4 sm:right-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-[#08090D] font-bold text-xs shadow-[var(--shadow-glow)] hover:scale-105 active:scale-95 transition-transform"
+          className="fixed bottom-24 md:bottom-6 right-4 sm:right-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] font-bold text-xs shadow-[var(--shadow-glow)] hover:scale-105 active:scale-95 transition-transform"
         >
           <Sparkles className="w-4 h-4" />
           <span>AI Assistant</span>
@@ -135,12 +150,24 @@ function AppShell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.96 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed bottom-36 md:bottom-20 right-4 sm:right-5 z-50 px-4 py-2.5 rounded-full bg-[#1D1E26]/95 md:backdrop-blur-xl border border-violet-400/40 text-xs font-medium text-white shadow-[var(--shadow-modal)] max-w-[calc(100vw-2rem)] truncate"
+            className="fixed bottom-36 md:bottom-20 right-4 sm:right-5 z-50 px-4 py-2.5 rounded-full bg-[var(--bg-card)] border border-[var(--border-hover)] text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-modal)] max-w-[calc(100vw-2rem)] truncate"
           >
             {toast}
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Theme Wipe Divider */}
+      {showWipeDivider && (
+        <div
+          aria-hidden="true"
+          style={{ viewTransitionName: 'theme-wipe-divider' }}
+          className="fixed top-0 bottom-0 left-0 w-0 pointer-events-none z-[9999]"
+        >
+          <div className="absolute top-0 bottom-0 -left-px w-[2px] bg-[var(--accent-primary)] shadow-[var(--shadow-glow)]" />
+          <div className="absolute top-1/2 -translate-y-1/2 -left-2.5 w-5 h-5 rounded-full bg-[var(--accent-primary)] border-2 border-[var(--bg-card)] shadow-[var(--shadow-glow)]" />
+        </div>
+      )}
     </div>
   );
 }

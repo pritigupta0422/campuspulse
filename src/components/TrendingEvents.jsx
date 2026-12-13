@@ -17,14 +17,14 @@ export default function TrendingEvents({ events, onSave, onRegister, isLoading =
   }, [isLoading, events.length, staggerDone]);
 
   return (
-    <section className="rounded-[18px] bg-[#15161C]/80 border border-[var(--border-subtle)] p-4 sm:p-5">
+    <section className="rounded-[18px] bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-[var(--shadow-card)] p-4 sm:p-5">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <span className="w-7 h-7 rounded-full bg-violet-500/15 border border-violet-400/25 flex items-center justify-center text-violet-300">
+          <span className="w-7 h-7 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-primary)]">
             <Flame className="w-4 h-4" />
           </span>
           <div>
-            <h2 className="font-display text-sm sm:text-base font-semibold text-white">
+            <h2 className="font-display text-sm sm:text-base font-semibold text-[var(--text-primary)]">
               Trending on Campus
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
@@ -35,7 +35,7 @@ export default function TrendingEvents({ events, onSave, onRegister, isLoading =
 
         <Link
           to="/explore"
-          className="inline-flex items-center gap-1 text-xs font-medium text-violet-300 hover:text-violet-200"
+          className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline"
         >
           <span>View all</span>
           <ArrowUpRight className="w-3.5 h-3.5" />

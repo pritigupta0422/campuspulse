@@ -59,7 +59,7 @@ export function ListCardSkeleton({ rows = 3 }) {
       {Array.from({ length: rows }).map((_, idx) => (
         <div
           key={idx}
-          className="rounded-[14px] bg-white/[0.025] border border-white/[0.07] p-3.5 space-y-2"
+          className="rounded-[14px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] p-3.5 space-y-2"
         >
           <div className="flex items-center gap-2">
             <div className="h-5 w-16 rounded-full cp-skeleton" />

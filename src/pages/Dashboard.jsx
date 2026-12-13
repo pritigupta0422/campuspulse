@@ -10,6 +10,8 @@ import EventCard from '../components/EventCard';
 import CampusNotices from '../components/CampusNotices';
 import CampusTimeline from '../components/CampusTimeline';
 import RightSidebar from '../components/RightSidebar';
+import { HeroSkeleton, EventCardSkeleton } from '../components/Skeletons';
+import EmptyState from '../components/EmptyState';
 
 export default function Dashboard() {
   const {
@@ -28,6 +30,7 @@ export default function Dashboard() {
     markAllNotificationsRead,
     runSmartReminders,
     geminiConfigured,
+    isBootstrapping,
   } = useCampus();
 
   const [recs, setRecs] = useState([]);
@@ -116,7 +119,11 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Center Main Column */}
         <div className="lg:col-span-8 xl:col-span-9 flex flex-col gap-5 min-w-0">
-          <HeroBanner event={featuredEvent} onRegister={toggleRegister} />
+          {isBootstrapping ? (
+            <HeroSkeleton />
+          ) : (
+            <HeroBanner event={featuredEvent} onRegister={toggleRegister} />
+          )}
 
           <CategoryCards
             selectedCategory={selectedCategory}
@@ -127,6 +134,7 @@ export default function Dashboard() {
             events={trendingList}
             onSave={toggleSave}
             onRegister={toggleRegister}
+            isLoading={isBootstrapping}
           />
 
           {/* AI Personalized Recommendations */}
@@ -138,7 +146,7 @@ export default function Dashboard() {
                   <h2 className="font-display text-sm sm:text-base font-semibold text-white">
                     AI Recommendations For You
                   </h2>
-                  <p className="text-[11px] text-[#92929D]">
+                  <p className="text-xs text-[var(--text-secondary)]">
                     Tailored to your KIIT department, year, interests, and saved events
                   </p>
                 </div>
@@ -173,10 +181,10 @@ export default function Dashboard() {
                       className="rounded-[14px] bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.08] p-3.5 transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-violet-300">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-violet-300">
                           {ev.category}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 text-xs font-bold">
                           {rec.matchScore}% Match
                         </span>
                       </div>
@@ -214,26 +222,48 @@ export default function Dashboard() {
               </Link>
             </div>
 
-            <div className="flex items-stretch gap-3.5 overflow-x-auto no-scrollbar pb-1">
-              {filteredEvents.map((event) => (
-                <EventCard
-                  key={event.id}
-                  event={event}
-                  onSave={toggleSave}
-                  onRegister={toggleRegister}
-                  compact
-                />
-              ))}
-            </div>
+            {isBootstrapping ? (
+              <div className="flex items-stretch gap-3.5 overflow-x-auto no-scrollbar pb-1">
+                <EventCardSkeleton compact />
+                <EventCardSkeleton compact />
+                <EventCardSkeleton compact />
+              </div>
+            ) : filteredEvents.length === 0 ? (
+              <EmptyState
+                icon={CalendarDays}
+                title="No upcoming events match your filter"
+                description="Reset your search or category selection to view all scheduled KIIT events."
+                actionLabel="Reset Filters"
+                onAction={() => {
+                  setSearchQuery('');
+                  setSelectedCategory('All');
+                }}
+              />
+            ) : (
+              <div
+                data-lenis-prevent
+                className="flex items-stretch gap-3.5 overflow-x-auto no-scrollbar pb-1"
+              >
+                {filteredEvents.map((event) => (
+                  <EventCard
+                    key={event.id}
+                    event={event}
+                    onSave={toggleSave}
+                    onRegister={toggleRegister}
+                    compact
+                  />
+                ))}
+              </div>
+            )}
           </section>
 
           {/* Notice Board & Campus Timeline */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
             <div className="xl:col-span-6">
-              <CampusNotices notices={notices} />
+              <CampusNotices notices={notices} isLoading={isBootstrapping} />
             </div>
             <div className="xl:col-span-6">
-              <CampusTimeline items={timeline} />
+              <CampusTimeline items={timeline} isLoading={isBootstrapping} />
             </div>
           </div>
         </div>

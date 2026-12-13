@@ -9,7 +9,7 @@ export default function CategoryCards({ selectedCategory, onSelectCategory }) {
           <h2 className="font-display text-sm sm:text-base font-semibold text-white">
             Explore Campus
           </h2>
-          <p className="text-[11px] text-[#92929D]">
+          <p className="text-xs text-[var(--text-secondary)]">
             Browse activities across clubs, departments, and arenas
           </p>
         </div>
@@ -24,7 +24,10 @@ export default function CategoryCards({ selectedCategory, onSelectCategory }) {
         )}
       </div>
 
-      <div className="flex items-stretch gap-3 overflow-x-auto no-scrollbar pb-1">
+      <div
+        data-lenis-prevent
+        className="flex items-stretch gap-3 overflow-x-auto no-scrollbar pb-1"
+      >
         {CATEGORIES.map((cat) => {
           const isActive = selectedCategory === cat.id;
           return (
@@ -34,7 +37,7 @@ export default function CategoryCards({ selectedCategory, onSelectCategory }) {
               onClick={() =>
                 onSelectCategory(isActive ? 'All' : cat.id)
               }
-              className={`group relative w-[142px] sm:w-[154px] h-[104px] shrink-0 rounded-[16px] overflow-hidden text-left border transition-all duration-300 cursor-pointer ${
+              className={`group relative w-[142px] sm:w-[154px] h-[104px] shrink-0 rounded-[16px] overflow-hidden text-left border transition-[border-color,box-shadow] duration-300 cursor-pointer ${
                 isActive
                   ? 'border-violet-400 shadow-[0_0_20px_rgba(139,92,246,0.3)]'
                   : 'border-white/[0.08] hover:border-white/[0.22]'
@@ -51,7 +54,7 @@ export default function CategoryCards({ selectedCategory, onSelectCategory }) {
                 <p className="text-xs font-semibold text-white leading-tight truncate">
                   {cat.title}
                 </p>
-                <p className="text-[10px] text-[#B4B4C2] truncate mt-0.5">
+                <p className="text-xs text-[#C4C4D2] truncate mt-0.5">
                   {cat.count} events
                 </p>
               </div>

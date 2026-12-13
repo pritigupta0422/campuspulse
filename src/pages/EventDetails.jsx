@@ -128,7 +128,7 @@ export default function EventDetails() {
               {event.tags?.map((tag) => (
                 <span
                   key={tag}
-                  className="px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.08] text-[11px] text-[#C8C8D4]"
+                  className="px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.08] text-xs text-[#C8C8D4]"
                 >
                   {tag}
                 </span>
@@ -142,7 +142,7 @@ export default function EventDetails() {
             {/* Eligibility & Contact */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="rounded-[14px] bg-white/[0.03] border border-white/[0.07] p-3.5">
-                <p className="text-[11px] uppercase tracking-wider text-[#92929D] flex items-center gap-1.5">
+                <p className="text-xs uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-violet-400" />
                   Eligibility
                 </p>
@@ -152,14 +152,14 @@ export default function EventDetails() {
               </div>
 
               <div className="rounded-[14px] bg-white/[0.03] border border-white/[0.07] p-3.5">
-                <p className="text-[11px] uppercase tracking-wider text-[#92929D] flex items-center gap-1.5">
+                <p className="text-xs uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
                   <Mail className="w-3.5 h-3.5 text-purple-400" />
                   Organizer & Contact
                 </p>
                 <p className="text-xs font-semibold text-white mt-1">
                   {event.organizer}
                 </p>
-                <p className="text-[11px] text-violet-300 mt-0.5">
+                <p className="text-xs text-violet-300 mt-0.5">
                   {event.contactInfo || event.organizerEmail}
                 </p>
               </div>
@@ -197,7 +197,7 @@ export default function EventDetails() {
                   type="button"
                   onClick={handleSummarize}
                   disabled={sumLoading}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/40 text-[11px] font-semibold text-violet-200 cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/40 text-xs font-semibold text-violet-200 cursor-pointer disabled:opacity-50"
                 >
                   {sumLoading ? (
                     <Loader2 className="w-3 h-3 animate-spin" />
@@ -231,7 +231,7 @@ export default function EventDetails() {
                       </ul>
                     </div>
                   </div>
-                  <p className="text-[11px] text-violet-300 pt-1">
+                  <p className="text-xs text-violet-300 pt-1">
                     Eligibility: {aiSummary.eligibility}
                   </p>
                 </div>

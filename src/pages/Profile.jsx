@@ -53,7 +53,7 @@ export default function Profile() {
             <p className="text-xs text-[#92929D]">
               {form.department} · {form.year}
             </p>
-            <p className="text-[11px] text-violet-300 mt-0.5">
+            <p className="text-xs text-violet-300 mt-0.5">
               ID: {form.studentId}
             </p>
           </div>
@@ -64,13 +64,13 @@ export default function Profile() {
             <p className="font-display text-lg font-bold text-white">
               {registeredCount}
             </p>
-            <p className="text-[10px] text-[#92929D]">Registered</p>
+            <p className="text-xs text-[var(--text-secondary)]">Registered</p>
           </div>
           <div className="text-center px-4 py-2 rounded-[14px] bg-white/[0.03] border border-white/[0.06]">
             <p className="font-display text-lg font-bold text-white">
               {savedCount}
             </p>
-            <p className="text-[10px] text-[#92929D]">Saved</p>
+            <p className="text-xs text-[var(--text-secondary)]">Saved</p>
           </div>
         </div>
       </div>

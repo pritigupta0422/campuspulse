@@ -324,7 +324,10 @@ export default function ExploreEvents({ savedOnly = false, freeOnly = false }) {
       )}
 
       {/* Category Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+      <div
+        data-lenis-prevent
+        className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"
+      >
         {['All', ...CATEGORIES.map((c) => c.id)].map((cat) => {
           const active = selectedCategory === cat;
           return (

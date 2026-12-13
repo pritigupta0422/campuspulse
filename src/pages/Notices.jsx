@@ -49,9 +49,9 @@ export default function Notices({ focusDeadlines = false }) {
               className="rounded-[14px] bg-white/[0.03] border border-white/[0.07] p-3.5 flex flex-col justify-between gap-2"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] text-[#92929D]">{dl.type}</span>
+                <span className="text-xs text-[var(--text-secondary)]">{dl.type}</span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                  className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${
                     URGENCY_BADGE[dl.urgency] || URGENCY_BADGE.Medium
                   }`}
                 >
@@ -62,11 +62,11 @@ export default function Notices({ focusDeadlines = false }) {
                 <p className="text-[13px] font-semibold text-white leading-snug">
                   {dl.title}
                 </p>
-                <p className="text-[11px] text-[#92929D] mt-1">
+                <p className="text-xs text-[var(--text-secondary)] mt-1">
                   {dl.courseOrOrg}
                 </p>
               </div>
-              <p className="text-[11px] font-medium text-violet-300 pt-1 border-t border-white/[0.06]">
+              <p className="text-xs font-medium text-violet-300 pt-1 border-t border-white/[0.06]">
                 {dl.dueDate} · {dl.timeLeft}
               </p>
             </div>
@@ -110,17 +110,17 @@ export default function Notices({ focusDeadlines = false }) {
             >
               <div className="flex items-center gap-2 mb-2">
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                  className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${
                     PRIORITY_STYLES[notice.priority] || PRIORITY_STYLES.Low
                   }`}
                 >
                   {notice.priority} Priority
                 </span>
-                <span className="text-[11px] text-[#92929D]">
+                <span className="text-xs text-[var(--text-secondary)]">
                   {notice.department}
                 </span>
-                <span className="text-[11px] text-white/30">·</span>
-                <span className="text-[11px] text-[#92929D]">
+                <span className="text-xs text-white/30">·</span>
+                <span className="text-xs text-[var(--text-secondary)]">
                   {notice.publishedDate}
                 </span>
               </div>

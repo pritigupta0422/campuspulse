@@ -37,6 +37,7 @@ export function CampusProvider({ children }) {
   const [recentlyViewedIds, setRecentlyViewedIds] = useState([]);
   const [syncLogs, setSyncLogs] = useState([]);
   const [geminiConfigured, setGeminiConfigured] = useState(false);
+  const [isBootstrapping, setIsBootstrapping] = useState(true);
 
   const [authToken, setAuthToken] = useState(() =>
     localStorage.getItem(AUTH_TOKEN_KEY) || ''
@@ -99,7 +100,10 @@ export function CampusProvider({ children }) {
       .then((data) => {
         if (active && data) applyBootstrapData(data);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setIsBootstrapping(false);
+      });
     return () => {
       active = false;
     };
@@ -495,6 +499,7 @@ export function CampusProvider({ children }) {
     recentlyViewedIds,
     syncLogs,
     geminiConfigured,
+    isBootstrapping,
     login,
     registerAccount,
     loginAdmin,

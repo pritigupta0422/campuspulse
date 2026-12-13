@@ -44,14 +44,14 @@ export default function RightSidebar({
       {/* A. NEXT EVENT */}
       {nextEvent && (
         <div className="relative rounded-[20px] bg-[#15161C] border border-white/[0.08] p-4 overflow-hidden">
-          <div className="absolute -top-16 -right-16 w-40 h-40 rounded-full bg-violet-600/20 blur-3xl pointer-events-none" />
+          <div className="hidden md:block absolute -top-16 -right-16 w-40 h-40 rounded-full bg-violet-600/20 blur-3xl pointer-events-none" />
 
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#92929D]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               Next Event
             </span>
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${
                 nextEvent.registered
                   ? 'bg-violet-500/15 text-violet-300 border border-violet-500/30'
                   : 'bg-violet-500/15 text-violet-300 border border-violet-500/30'
@@ -82,7 +82,7 @@ export default function RightSidebar({
             </h3>
           </Link>
 
-          <div className="flex flex-col gap-1 mt-1.5 text-[11px] text-[#92929D]">
+          <div className="flex flex-col gap-1 mt-1.5 text-xs text-[var(--text-secondary)]">
             <span className="inline-flex items-center gap-1.5 truncate">
               <Calendar className="w-3.5 h-3.5 text-violet-400 shrink-0" />
               {nextEvent.date}
@@ -108,7 +108,7 @@ export default function RightSidebar({
                 <p className="font-display text-sm font-bold text-white tabular-nums">
                   {String(unit.val).padStart(2, '0')}
                 </p>
-                <p className="text-[9px] uppercase tracking-wider text-[#92929D]">
+                <p className="text-xs uppercase tracking-wider text-[var(--text-secondary)]">
                   {unit.label}
                 </p>
               </div>
@@ -131,7 +131,7 @@ export default function RightSidebar({
             <p className="font-display text-lg font-bold text-white tabular-nums">
               {registeredCount}
             </p>
-            <p className="text-[10px] text-[#92929D]">Registered</p>
+            <p className="text-xs text-[var(--text-secondary)]">Registered</p>
           </Link>
 
           <Link
@@ -142,7 +142,7 @@ export default function RightSidebar({
             <p className="font-display text-lg font-bold text-white tabular-nums">
               {savedCount}
             </p>
-            <p className="text-[10px] text-[#92929D]">Saved Events</p>
+            <p className="text-xs text-[var(--text-secondary)]">Saved Events</p>
           </Link>
 
           <Link
@@ -153,7 +153,7 @@ export default function RightSidebar({
             <p className="font-display text-lg font-bold text-white tabular-nums">
               {deadlines.length}
             </p>
-            <p className="text-[10px] text-[#92929D]">Deadlines</p>
+            <p className="text-xs text-[var(--text-secondary)]">Deadlines</p>
           </Link>
 
           <div className="rounded-[12px] bg-white/[0.03] border border-white/[0.06] p-2.5">
@@ -161,7 +161,7 @@ export default function RightSidebar({
             <p className="font-display text-lg font-bold text-white tabular-nums">
               {unreadCount}
             </p>
-            <p className="text-[10px] text-[#92929D]">Unread Alerts</p>
+            <p className="text-xs text-[var(--text-secondary)]">Unread Alerts</p>
           </div>
         </div>
       </div>

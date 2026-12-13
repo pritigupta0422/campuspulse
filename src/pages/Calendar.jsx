@@ -138,19 +138,20 @@ export default function Calendar() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left/Main Calendar View */}
         {viewMode === 'month' && (
-          <div className="lg:col-span-7 rounded-[20px] bg-[#15161C] border border-white/[0.08] p-5">
-            <div className="grid grid-cols-7 gap-2 mb-3">
+          <div className="lg:col-span-7 rounded-[20px] bg-[var(--bg-card)] border border-[var(--border-subtle)] p-3.5 sm:p-5">
+            <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-3">
               {DAYS_OF_WEEK.map((d) => (
                 <div
                   key={d}
-                  className="text-center text-[11px] font-semibold uppercase tracking-wider text-[#92929D]"
+                  className="text-center text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]"
                 >
-                  {d}
+                  <span className="sm:hidden">{d.slice(0, 1)}</span>
+                  <span className="hidden sm:inline">{d}</span>
                 </div>
               ))}
             </div>
 
-            <div className="grid grid-cols-7 gap-2">
+            <div className="grid grid-cols-7 gap-1 sm:gap-2">
               <div />
               {DEC_DAYS.map((day) => {
                 const info = itemsByDay[day];
@@ -205,17 +206,17 @@ export default function Calendar() {
                   >
                     <div className="flex items-center justify-between mb-1.5">
                       <span className="text-xs font-bold text-white">Dec {day}</span>
-                      <span className="text-[10px] text-[#92929D]">
+                      <span className="text-xs text-[var(--text-secondary)]">
                         {info.events.length} events · {info.deadlines.length} deadlines
                       </span>
                     </div>
                     {info.events.slice(0, 2).map((ev) => (
-                      <p key={ev.id} className="text-[11px] text-violet-200 truncate">
+                      <p key={ev.id} className="text-xs text-violet-200 truncate">
                         • {ev.title}
                       </p>
                     ))}
                     {info.deadlines.slice(0, 1).map((dl) => (
-                      <p key={dl.id} className="text-[11px] text-rose-300 truncate">
+                      <p key={dl.id} className="text-xs text-rose-300 truncate">
                         • {dl.title}
                       </p>
                     ))}
@@ -259,7 +260,7 @@ export default function Calendar() {
               </div>
             )}
 
-            <span className="text-[11px] text-[#92929D]">
+            <span className="text-xs text-[var(--text-secondary)]">
               {selectedData.events.length + selectedData.deadlines.length} items
             </span>
           </div>
@@ -280,12 +281,12 @@ export default function Calendar() {
                   className="block rounded-[14px] bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.08] p-3.5 transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-violet-300">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-violet-300">
                       {ev.category}
                     </span>
                     <div className="flex items-center gap-2">
                       {ev.registered && (
-                        <span className="inline-flex items-center gap-1 text-[10px] text-emerald-300">
+                        <span className="inline-flex items-center gap-1 text-xs text-emerald-300">
                           <CheckCircle2 className="w-3 h-3" />
                           Registered
                         </span>
@@ -296,7 +297,7 @@ export default function Calendar() {
                     </div>
                   </div>
                   <p className="text-sm font-semibold text-white mt-0.5">{ev.title}</p>
-                  <div className="flex flex-wrap items-center gap-3 mt-2 text-[11px] text-[#92929D]">
+                  <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-[var(--text-secondary)]">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="w-3 h-3 text-violet-400" />
                       {ev.time}
@@ -314,11 +315,11 @@ export default function Calendar() {
                   key={dl.id}
                   className="rounded-[14px] bg-rose-500/10 border border-rose-500/25 p-3.5"
                 >
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-rose-300">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-rose-300">
                     Deadline · {dl.urgency}
                   </span>
                   <p className="text-sm font-semibold text-white mt-0.5">{dl.title}</p>
-                  <p className="text-[11px] text-[#B8B8C6] mt-1">
+                  <p className="text-xs text-[#B8B8C6] mt-1">
                     {dl.courseOrOrg} · {dl.timeLeft}
                   </p>
                 </div>

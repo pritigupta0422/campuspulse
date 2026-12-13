@@ -331,18 +331,18 @@ export default function AdminDashboard() {
             >
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <span className="px-2 py-0.5 rounded-full bg-white/[0.06] text-[10px] font-medium text-violet-300">
+                  <span className="px-2 py-0.5 rounded-full bg-white/[0.06] text-xs font-medium text-violet-300">
                     {ev.verificationStatus || 'VERIFIED'}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full bg-white/[0.06] text-[10px] font-medium text-white/80">
+                  <span className="px-2 py-0.5 rounded-full bg-white/[0.06] text-xs font-medium text-white/80">
                     {ev.eventStatus || 'PUBLISHED'}
                   </span>
-                  <span className="text-[11px] text-[#92929D]">{ev.eventSource}</span>
+                  <span className="text-xs text-[var(--text-secondary)]">{ev.eventSource}</span>
                 </div>
                 <Link to={`/events/${ev.id}`} className="text-sm font-semibold text-white hover:text-violet-200">
                   {ev.title}
                 </Link>
-                <p className="text-[11px] text-[#92929D] mt-0.5">
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                   {ev.date} · {ev.location}
                 </p>
               </div>
@@ -517,7 +517,7 @@ export default function AdminDashboard() {
                     <p className="text-rose-300 mt-1">{log.errors[0]}</p>
                   )}
                 </div>
-                <span className="text-[11px] text-[#92929D]">
+                <span className="text-xs text-[var(--text-secondary)]">
                   +{log.importedCount} imported · {log.updatedCount} updated ·{' '}
                   {log.skippedDuplicates} deduped
                 </span>

@@ -31,7 +31,7 @@ export default function NotificationPanel({
             Notifications
           </h3>
           {unreadCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-violet-500/25 text-violet-200 text-[10px] font-semibold">
+            <span className="px-1.5 py-0.5 rounded-full bg-violet-500/25 text-violet-200 text-xs font-semibold">
               {unreadCount}
             </span>
           )}
@@ -44,7 +44,7 @@ export default function NotificationPanel({
               onClick={handleReminders}
               disabled={remLoading}
               title="Generate Smart AI Reminders"
-              className="inline-flex items-center gap-1 text-[10px] font-medium text-violet-300 hover:text-violet-200 cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1 text-xs font-medium text-violet-300 hover:text-violet-200 cursor-pointer disabled:opacity-50"
             >
               {remLoading ? (
                 <Loader2 className="w-3 h-3 animate-spin" />
@@ -58,7 +58,7 @@ export default function NotificationPanel({
             <button
               type="button"
               onClick={onMarkAllRead}
-              className="inline-flex items-center gap-1 text-[10px] text-[#92929D] hover:text-white cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] hover:text-white cursor-pointer"
             >
               <CheckCheck className="w-3 h-3" />
               <span>Mark read</span>
@@ -87,10 +87,10 @@ export default function NotificationPanel({
                 <span className="w-2 h-2 rounded-full bg-violet-400 shrink-0" />
               )}
             </div>
-            <p className="text-[11px] text-[#92929D] mt-0.5 line-clamp-2">
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5 line-clamp-2">
               {n.message}
             </p>
-            <span className="text-[10px] text-white/40 mt-1 block">
+            <span className="text-xs text-white/50 mt-1 block">
               {n.time}
             </span>
           </button>

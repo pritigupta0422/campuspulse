@@ -1,10 +1,15 @@
 import 'dotenv/config';
-import crypto from 'crypto';
 import express from 'express';
 import cors from 'cors';
 import { rateLimit } from 'express-rate-limit';
 import { getDb, saveDb, addNotificationUnique } from './services/dbService.js';
 import { syncKiitEvents } from './services/kiitSyncService.js';
+import {
+  hashPassword,
+  verifyPassword,
+  sanitizeUser,
+  createSessionToken,
+} from './services/authService.js';
 import { FEE_STATUS } from '../src/data/events.js';
 import {
   isGeminiConfigured,
@@ -21,9 +26,6 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || 'KIIT-ADMIN-2026';
 
-// Active admin/organizer session tokens
-const activeAdminTokens = new Set();
-
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
 
@@ -38,9 +40,16 @@ const aiLimiter = rateLimit({
   },
 });
 
-function getRequestUserId(req, db) {
-  return String(req.headers['x-campus-user'] || db.profile?.id || '23051042');
-}
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 40,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'Too many authentication attempts. Please try again shortly.',
+    code: 'RATE_LIMITED',
+  },
+});
 
 function getBearerToken(req) {
   const auth = req.headers.authorization || '';
@@ -50,22 +59,52 @@ function getBearerToken(req) {
   return '';
 }
 
-function isAdminAuthenticated(req) {
+function attachUser(req, _res, next) {
+  const db = getDb();
   const token = getBearerToken(req);
-  return Boolean(token && activeAdminTokens.has(token));
+  if (token && db.sessions && db.sessions[token]) {
+    const sess = db.sessions[token];
+    const found = db.users.find((u) => u.id === sess.userId);
+    if (found) {
+      req.user = sanitizeUser(found);
+      req.authToken = token;
+    }
+  }
+  next();
 }
 
-function requireOrganizer(req, res, next) {
-  if (!isAdminAuthenticated(req)) {
+app.use(attachUser);
+
+function requireAuth(req, res, next) {
+  if (!req.user) {
     return res.status(401).json({
-      error: 'Administrator authentication required. Please sign in with the Admin Passcode.',
+      error: 'Please sign in to perform this action.',
       code: 'UNAUTHORIZED',
     });
   }
   next();
 }
 
+function requireOrganizer(req, res, next) {
+  if (!req.user) {
+    return res.status(401).json({
+      error: 'Administrator authentication required. Please sign in.',
+      code: 'UNAUTHORIZED',
+    });
+  }
+  if (req.user.role !== 'organizer' && req.user.role !== 'admin') {
+    return res.status(403).json({
+      error: 'Administrator or Organizer permission required for this action.',
+      code: 'FORBIDDEN',
+    });
+  }
+  next();
+}
+
 function hydrateEventsForUser(db, userId) {
+  if (!userId) {
+    return db.events.map((e) => ({ ...e, registered: false, saved: false }));
+  }
   const regSet = new Set(
     db.registrations
       .filter((r) => r.userId === userId && r.status === 'CONFIRMED')
@@ -103,9 +142,11 @@ function deriveDeadlines(events) {
 
 function deriveTimeline(events, userId, registrations) {
   const regIds = new Set(
-    registrations
-      .filter((r) => r.userId === userId && r.status === 'CONFIRMED')
-      .map((r) => r.eventId)
+    userId
+      ? registrations
+          .filter((r) => r.userId === userId && r.status === 'CONFIRMED')
+          .map((r) => r.eventId)
+      : []
   );
 
   return events
@@ -151,24 +192,111 @@ function handleAiError(res, err) {
 // ========================
 // AUTHENTICATION ENDPOINTS
 // ========================
-app.post('/api/auth/login', (req, res) => {
-  const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode.trim() : '';
-  if (!passcode || passcode !== ADMIN_PASSCODE) {
-    return res.status(401).json({ error: 'Invalid administrator passcode.' });
+app.post('/api/auth/register', authLimiter, (req, res) => {
+  const db = getDb();
+  const { name, email, studentId, department, year, password } = req.body || {};
+
+  const cleanName = typeof name === 'string' ? name.trim() : '';
+  const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  const cleanPass = typeof password === 'string' ? password : '';
+
+  if (!cleanName || !cleanEmail || cleanPass.length < 6) {
+    return res.status(400).json({
+      error: 'Name, valid email, and password (minimum 6 characters) are required.',
+    });
   }
-  const token = crypto.randomBytes(24).toString('hex');
-  activeAdminTokens.add(token);
-  res.json({ token, role: 'admin' });
+
+  if (db.users.some((u) => u.email.toLowerCase() === cleanEmail)) {
+    return res.status(409).json({ error: 'An account with this email already exists.' });
+  }
+
+  const newUser = {
+    id: `stu-${Date.now()}`,
+    name: cleanName,
+    email: cleanEmail,
+    studentId: String(studentId || `KIIT-${Date.now().toString().slice(-4)}`).trim(),
+    department: String(department || 'School of Computer Engineering (KIIT)').trim(),
+    year: String(year || 'B.Tech · 1st Year').trim(),
+    role: 'student',
+    avatar:
+      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+    interests: ['Technology', 'Workshops'],
+    emailNotifications: true,
+    pushDeadlines: true,
+    passwordHash: hashPassword(cleanPass),
+    createdAt: new Date().toISOString(),
+  };
+
+  db.users.push(newUser);
+  const token = createSessionToken();
+  db.sessions[token] = { userId: newUser.id, createdAt: new Date().toISOString() };
+  saveDb();
+
+  res.status(201).json({
+    token,
+    user: sanitizeUser(newUser),
+  });
+});
+
+app.post('/api/auth/login', authLimiter, (req, res) => {
+  const db = getDb();
+  const { email, password, passcode } = req.body || {};
+
+  // Support admin passcode login OR standard email+password login
+  if (typeof passcode === 'string' && passcode.trim()) {
+    if (passcode.trim() !== ADMIN_PASSCODE) {
+      return res.status(401).json({ error: 'Invalid administrator passcode.' });
+    }
+    const adminUser = db.users.find((u) => u.role === 'admin') || db.users[0];
+    const token = createSessionToken();
+    db.sessions[token] = { userId: adminUser.id, createdAt: new Date().toISOString() };
+    saveDb();
+    return res.json({ token, user: sanitizeUser(adminUser) });
+  }
+
+  const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  const cleanPass = typeof password === 'string' ? password : '';
+  if (!cleanEmail || !cleanPass) {
+    return res.status(400).json({ error: 'Email and password are required.' });
+  }
+
+  const user = db.users.find((u) => u.email.toLowerCase() === cleanEmail);
+  if (!user || !verifyPassword(cleanPass, user.passwordHash)) {
+    return res.status(401).json({ error: 'Invalid email or password.' });
+  }
+
+  const token = createSessionToken();
+  db.sessions[token] = { userId: user.id, createdAt: new Date().toISOString() };
+  saveDb();
+
+  res.json({
+    token,
+    user: sanitizeUser(user),
+  });
 });
 
 app.post('/api/auth/logout', (req, res) => {
-  const token = getBearerToken(req);
-  if (token) activeAdminTokens.delete(token);
+  const db = getDb();
+  if (req.authToken && db.sessions[req.authToken]) {
+    delete db.sessions[req.authToken];
+    saveDb();
+  }
   res.json({ ok: true });
 });
 
+app.get('/api/auth/me', (req, res) => {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Not authenticated' });
+  }
+  res.json({ user: req.user });
+});
+
 app.get('/api/auth/session', (req, res) => {
-  res.json({ isAdmin: isAdminAuthenticated(req) });
+  res.json({
+    authenticated: Boolean(req.user),
+    user: req.user || null,
+    isAdmin: Boolean(req.user && (req.user.role === 'admin' || req.user.role === 'organizer')),
+  });
 });
 
 // ========================
@@ -193,7 +321,7 @@ app.get('/api/categories', (_req, res) => {
 
 app.get('/api/bootstrap', (req, res) => {
   const db = getDb();
-  const userId = getRequestUserId(req, db);
+  const userId = req.user?.id || null;
   const hydrated = hydrateEventsForUser(db, userId);
 
   res.json({
@@ -203,17 +331,17 @@ app.get('/api/bootstrap', (req, res) => {
     deadlines: deriveDeadlines(hydrated),
     timeline: deriveTimeline(hydrated, userId, db.registrations),
     notifications: db.notifications,
-    profile: db.profile,
+    user: req.user || null,
     recentlyViewedIds: db.recentlyViewedIds || [],
     syncLogs: db.syncLogs || [],
-    isAdmin: isAdminAuthenticated(req),
+    isAdmin: Boolean(req.user && (req.user.role === 'admin' || req.user.role === 'organizer')),
     geminiConfigured: isGeminiConfigured(),
   });
 });
 
 app.get('/api/events', (req, res) => {
   const db = getDb();
-  const userId = getRequestUserId(req, db);
+  const userId = req.user?.id || null;
   const { q, category, venue, fee, regOpen, upcoming, from, to } = req.query;
 
   let list = hydrateEventsForUser(db, userId).filter(
@@ -270,9 +398,9 @@ app.post('/api/events/:id/view', (req, res) => {
   res.json({ recentlyViewedIds: db.recentlyViewedIds });
 });
 
-app.post('/api/events/:id/register', (req, res) => {
+app.post('/api/events/:id/register', requireAuth, (req, res) => {
   const db = getDb();
-  const userId = getRequestUserId(req, db);
+  const userId = req.user.id;
   const { id } = req.params;
   const idx = db.events.findIndex((e) => e.id === id);
   if (idx === -1) {
@@ -313,7 +441,7 @@ app.post('/api/events/:id/register', (req, res) => {
     registeredAt: new Date().toISOString(),
     status: 'CONFIRMED',
   });
-  db.events[idx] = { ...event, registrations: event.registrations + 1, registered: true };
+  db.events[idx] = { ...event, registrations: event.registrations + 1 };
 
   addNotificationUnique(db, {
     title: `Registered: ${event.title}`,
@@ -329,9 +457,9 @@ app.post('/api/events/:id/register', (req, res) => {
   });
 });
 
-app.delete('/api/events/:id/register', (req, res) => {
+app.delete('/api/events/:id/register', requireAuth, (req, res) => {
   const db = getDb();
-  const userId = getRequestUserId(req, db);
+  const userId = req.user.id;
   const { id } = req.params;
   const idx = db.events.findIndex((e) => e.id === id);
   if (idx === -1) {
@@ -350,7 +478,6 @@ app.delete('/api/events/:id/register', (req, res) => {
   db.events[idx] = {
     ...event,
     registrations: Math.max(0, event.registrations - 1),
-    registered: false,
   };
 
   addNotificationUnique(db, {
@@ -367,9 +494,9 @@ app.delete('/api/events/:id/register', (req, res) => {
   });
 });
 
-app.post('/api/events/:id/save', (req, res) => {
+app.post('/api/events/:id/save', requireAuth, (req, res) => {
   const db = getDb();
-  const userId = getRequestUserId(req, db);
+  const userId = req.user.id;
   const { id } = req.params;
   const idx = db.events.findIndex((e) => e.id === id);
   if (idx === -1) {
@@ -388,9 +515,8 @@ app.post('/api/events/:id/save', (req, res) => {
     nextSaved = true;
   }
 
-  db.events[idx] = { ...db.events[idx], saved: nextSaved };
   saveDb();
-  res.json({ event: db.events[idx] });
+  res.json({ event: { ...db.events[idx], saved: nextSaved } });
 });
 
 app.post('/api/events', requireOrganizer, (req, res) => {
@@ -463,18 +589,13 @@ app.post('/api/events', requireOrganizer, (req, res) => {
     eventStatus: 'PUBLISHED',
     featured: false,
     trending: true,
-    registered: false,
-    saved: false,
     tags: ['Official'],
   };
 
   db.events.unshift(newEvent);
 
-  const matchesInterest = (db.profile.interests || []).includes(newEvent.category);
   addNotificationUnique(db, {
-    title: matchesInterest
-      ? `Recommended New Event: ${newEvent.title}`
-      : `New Event Published: ${newEvent.title}`,
+    title: `New Event Published: ${newEvent.title}`,
     message: `${newEvent.date} at ${newEvent.location} · Category: ${newEvent.category}`,
     type: 'announcement',
     dedupKey: `new-evt-${newEvent.id}`,
@@ -538,7 +659,7 @@ app.put('/api/events/:id', requireOrganizer, async (req, res) => {
     (r) => r.eventId === id && r.status === 'CONFIRMED'
   );
 
-  if (changes.length > 0 && (hasRegisteredStudents || after.registered)) {
+  if (changes.length > 0 && hasRegisteredStudents) {
     if (isGeminiConfigured()) {
       try {
         const aiAlert = await generateChangeNotification({ before, after, changes });
@@ -666,11 +787,13 @@ app.post('/api/notifications/:id/read', (req, res) => {
   res.json({ notifications: db.notifications });
 });
 
-app.put('/api/profile', (req, res) => {
+app.put('/api/profile', requireAuth, (req, res) => {
   const db = getDb();
+  const idx = db.users.findIndex((u) => u.id === req.user.id);
+  if (idx === -1) return res.status(404).json({ error: 'User not found' });
+
   const allowed = [
     'name',
-    'email',
     'interests',
     'emailNotifications',
     'pushDeadlines',
@@ -683,9 +806,9 @@ app.put('/api/profile', (req, res) => {
       updates[key] = req.body[key];
     }
   }
-  db.profile = { ...db.profile, ...updates };
+  db.users[idx] = { ...db.users[idx], ...updates };
   saveDb();
-  res.json({ profile: db.profile });
+  res.json({ profile: sanitizeUser(db.users[idx]) });
 });
 
 // ========================
@@ -702,7 +825,7 @@ app.post('/api/admin/sync', requireOrganizer, async (_req, res) => {
     const db = getDb();
     res.json({
       log,
-      events: db.events,
+      events: hydrateEventsForUser(db, req.user.id),
       syncLogs: db.syncLogs,
       notifications: db.notifications,
     });
@@ -796,7 +919,7 @@ app.post('/api/ai/assistant', async (req, res) => {
       events: db.events,
       notices: db.notices,
       deadlines: deriveDeadlines(db.events),
-      profile: db.profile,
+      profile: req.user || db.users[0],
     });
     res.json(result);
   } catch (err) {
@@ -820,10 +943,13 @@ app.post('/api/ai/discover', async (req, res) => {
   }
 });
 
-app.get('/api/ai/recommendations', async (_req, res) => {
+app.get('/api/ai/recommendations', async (req, res) => {
   const db = getDb();
   try {
-    const result = await recommendEvents({ events: db.events, profile: db.profile });
+    const result = await recommendEvents({
+      events: hydrateEventsForUser(db, req.user?.id || null),
+      profile: req.user || db.users[0],
+    });
     res.json(result);
   } catch (err) {
     handleAiError(res, err);
@@ -850,7 +976,7 @@ async function runSmartRemindersJob() {
   const { reminders } = await generateSmartReminders({
     events: db.events,
     deadlines: deriveDeadlines(db.events),
-    profile: db.profile,
+    profile: db.users[0],
   });
   const created = [];
   for (const r of reminders) {

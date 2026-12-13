@@ -2,35 +2,45 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { CATEGORIES } from '../../src/data/events.js';
+import { hashPassword } from './authService.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
 
-const DEFAULT_PROFILE = {
-  id: '23051042',
-  name: 'KIIT Student',
-  email: 'student@kiit.ac.in',
-  studentId: 'KIIT ID',
-  department: 'School of Computer Engineering (KIIT)',
-  year: 'B.Tech · 3rd Year',
-  role: 'student',
-  avatar:
-    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
-  interests: ['Technology', 'Workshops', 'Entrepreneurship', 'Cultural'],
-  emailNotifications: true,
-  pushDeadlines: true,
-};
+const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_PASSCODE || 'KIIT-ADMIN-2026';
+
+function createInitialUsers() {
+  return [
+    {
+      id: 'admin-kiit',
+      name: 'KIIT Campus Administrator',
+      email: 'admin@kiit.ac.in',
+      studentId: 'ADMIN-KIIT',
+      department: 'KIIT Student Affairs',
+      year: 'Staff',
+      role: 'admin',
+      avatar:
+        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+      interests: ['Technology', 'Workshops', 'Entrepreneurship', 'Cultural'],
+      emailNotifications: true,
+      pushDeadlines: true,
+      passwordHash: hashPassword(DEFAULT_ADMIN_PASSWORD),
+      createdAt: new Date().toISOString(),
+    },
+  ];
+}
 
 function createInitialDb() {
   return {
+    users: createInitialUsers(),
+    sessions: {}, // token -> { userId, createdAt }
     events: [],
     categories: CATEGORIES.map((c) => ({ ...c })),
     registrations: [],
     savedEvents: [],
     notices: [],
     notifications: [],
-    profile: { ...DEFAULT_PROFILE },
     recentlyViewedIds: [],
     syncLogs: [],
   };
@@ -47,6 +57,10 @@ export function loadDb() {
     if (fs.existsSync(DB_PATH)) {
       const raw = fs.readFileSync(DB_PATH, 'utf-8');
       db = JSON.parse(raw);
+      if (!Array.isArray(db.users) || db.users.length === 0) {
+        db.users = createInitialUsers();
+      }
+      if (!db.sessions || typeof db.sessions !== 'object') db.sessions = {};
       if (!Array.isArray(db.categories)) db.categories = CATEGORIES.map((c) => ({ ...c }));
       if (!Array.isArray(db.registrations)) db.registrations = [];
       if (!Array.isArray(db.savedEvents)) db.savedEvents = [];
@@ -54,7 +68,6 @@ export function loadDb() {
       if (!Array.isArray(db.notifications)) db.notifications = [];
       if (!Array.isArray(db.recentlyViewedIds)) db.recentlyViewedIds = [];
       if (!Array.isArray(db.syncLogs)) db.syncLogs = [];
-      if (!db.profile?.id) db.profile = { ...DEFAULT_PROFILE };
       return db;
     }
   } catch (err) {

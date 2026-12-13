@@ -14,6 +14,8 @@ import {
   Wand2,
   ShieldCheck,
   Gift,
+  LogIn,
+  LogOut,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
@@ -31,7 +33,13 @@ const NAV_ITEMS = [
   { to: '/profile', label: 'Profile & Settings', icon: Settings },
 ];
 
-export default function Sidebar({ registeredCount = 0, savedCount = 0, profile }) {
+export default function Sidebar({
+  registeredCount = 0,
+  savedCount = 0,
+  profile,
+  isAuthenticated,
+  onLogout,
+}) {
   return (
     <>
       {/* Desktop & Tablet Vertical Navigation Sidebar */}
@@ -98,25 +106,42 @@ export default function Sidebar({ registeredCount = 0, savedCount = 0, profile }
           </nav>
         </div>
 
-        {/* Bottom User Profile Pill */}
-        <NavLink
-          to="/profile"
-          className="flex items-center gap-3 p-2 rounded-[14px] bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.06] transition-colors"
-        >
-          <img
-            src={profile?.avatar}
-            alt={profile?.name}
-            className="w-9 h-9 rounded-full object-cover shrink-0 border border-violet-400/40"
-          />
-          <div className="hidden xl:block min-w-0">
-            <p className="text-xs font-semibold text-white truncate">
-              {profile?.name}
-            </p>
-            <p className="text-[10px] text-[#92929D] truncate">
-              {profile?.studentId}
-            </p>
+        {/* Bottom User Profile / Auth */}
+        {isAuthenticated ? (
+          <div className="flex items-center justify-between gap-2 p-2 rounded-[14px] bg-white/[0.03] border border-white/[0.06]">
+            <NavLink to="/profile" className="flex items-center gap-2.5 min-w-0 flex-1">
+              <img
+                src={profile?.avatar}
+                alt={profile?.name}
+                className="w-8 h-8 rounded-full object-cover shrink-0 border border-violet-400/40"
+              />
+              <div className="hidden xl:block min-w-0">
+                <p className="text-xs font-semibold text-white truncate">
+                  {profile?.name}
+                </p>
+                <p className="text-[10px] text-[#92929D] truncate">
+                  {profile?.studentId}
+                </p>
+              </div>
+            </NavLink>
+            <button
+              type="button"
+              onClick={onLogout}
+              title="Sign Out"
+              className="hidden xl:flex w-7 h-7 rounded-full items-center justify-center text-[#92929D] hover:text-rose-300 hover:bg-white/[0.06] cursor-pointer shrink-0"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
           </div>
-        </NavLink>
+        ) : (
+          <NavLink
+            to="/login"
+            className="flex items-center justify-center xl:justify-start gap-2.5 p-2.5 rounded-[14px] bg-gradient-to-r from-violet-500/20 to-purple-500/20 hover:from-violet-500/30 hover:to-purple-500/30 border border-violet-400/35 text-violet-200 transition-colors"
+          >
+            <LogIn className="w-4 h-4 shrink-0" />
+            <span className="hidden xl:inline text-xs font-semibold">Sign In / Join</span>
+          </NavLink>
+        )}
       </aside>
 
       {/* Mobile Top Header for Brand, Deadlines, Saved & Profile */}

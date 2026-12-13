@@ -14,9 +14,10 @@ import Profile from './pages/Profile';
 import Assistant from './pages/Assistant';
 import OrganizerStudio from './pages/OrganizerStudio';
 import AdminDashboard from './pages/AdminDashboard';
+import Login from './pages/Login';
 
 function AppShell() {
-  const { events, profile, toast } = useCampus();
+  const { events, profile, isAuthenticated, logout, toast } = useCampus();
   const location = useLocation();
   const registeredCount = events.filter((e) => e.registered).length;
   const savedCount = events.filter((e) => e.saved).length;
@@ -32,6 +33,8 @@ function AppShell() {
           registeredCount={registeredCount}
           savedCount={savedCount}
           profile={profile}
+          isAuthenticated={isAuthenticated}
+          onLogout={logout}
         />
 
         <main className="flex-1 min-w-0">
@@ -48,7 +51,11 @@ function AppShell() {
             <Route path="/assistant" element={<Assistant />} />
             <Route path="/organizer" element={<OrganizerStudio />} />
             <Route path="/admin" element={<AdminDashboard />} />
-            <Route path="/profile" element={<Profile />} />
+            <Route path="/login" element={<Login />} />
+            <Route
+              path="/profile"
+              element={isAuthenticated ? <Profile /> : <Navigate to="/login" replace />}
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

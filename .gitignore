@@ -17,6 +17,7 @@ dist-ssr
 server/data
 lambda-build
 lambda.zip
+flutter_app/
 
 # Editor directories and files
 .vscode/*

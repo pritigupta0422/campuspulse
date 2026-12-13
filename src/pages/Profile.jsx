@@ -44,7 +44,7 @@ export default function Profile() {
           <img
             src={form.avatar}
             alt={form.name}
-            className="w-16 h-16 rounded-full object-cover border-2 border-emerald-400/50"
+            className="w-16 h-16 rounded-full object-cover border-2 border-violet-400/50"
           />
           <div>
             <h2 className="font-display text-lg font-bold text-white">
@@ -53,7 +53,7 @@ export default function Profile() {
             <p className="text-xs text-[#92929D]">
               {form.department} · {form.year}
             </p>
-            <p className="text-[11px] text-emerald-300 mt-0.5">
+            <p className="text-[11px] text-violet-300 mt-0.5">
               ID: {form.studentId}
             </p>
           </div>
@@ -87,7 +87,7 @@ export default function Profile() {
               type="text"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="mt-1.5 w-full px-3.5 py-2.5 rounded-[12px] bg-[#08090D] border border-white/[0.08] text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-400/60"
+              className="mt-1.5 w-full px-3.5 py-2.5 rounded-[12px] bg-[#08090D] border border-white/[0.08] text-xs sm:text-sm text-white focus:outline-none focus:border-violet-400/60"
             />
           </label>
 
@@ -97,7 +97,7 @@ export default function Profile() {
               type="email"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="mt-1.5 w-full px-3.5 py-2.5 rounded-[12px] bg-[#08090D] border border-white/[0.08] text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-400/60"
+              className="mt-1.5 w-full px-3.5 py-2.5 rounded-[12px] bg-[#08090D] border border-white/[0.08] text-xs sm:text-sm text-white focus:outline-none focus:border-violet-400/60"
             />
           </label>
         </div>
@@ -116,7 +116,7 @@ export default function Profile() {
                   onClick={() => toggleInterest(c.id)}
                   className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
                     active
-                      ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
+                      ? 'bg-violet-500/25 border-violet-400/50 text-violet-200'
                       : 'bg-white/[0.03] border-white/[0.08] text-[#92929D] hover:text-white'
                   }`}
                 >
@@ -138,7 +138,7 @@ export default function Profile() {
               onChange={(e) =>
                 setForm({ ...form, emailNotifications: e.target.checked })
               }
-              className="w-4 h-4 accent-emerald-500"
+              className="w-4 h-4 accent-violet-500"
             />
           </label>
 
@@ -152,14 +152,14 @@ export default function Profile() {
               onChange={(e) =>
                 setForm({ ...form, pushDeadlines: e.target.checked })
               }
-              className="w-4 h-4 accent-emerald-500"
+              className="w-4 h-4 accent-violet-500"
             />
           </label>
         </div>
 
         <button
           type="submit"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-xs sm:text-sm font-semibold text-white shadow-[0_6px_20px_rgba(23,208,89,0.3)] cursor-pointer"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-violet-500 to-purple-500 text-xs sm:text-sm font-semibold text-white shadow-[0_6px_20px_rgba(139,92,246,0.3)] cursor-pointer"
         >
           <Save className="w-4 h-4" />
           <span>Save Preferences</span>

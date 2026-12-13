@@ -96,7 +96,7 @@ export default function Dashboard() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search events, clubs, venues..."
-            className="w-full pl-10 pr-9 py-2.5 rounded-full bg-[#15161C] border border-white/[0.08] text-xs sm:text-[13px] text-white placeholder-[#92929D] focus:outline-none focus:border-emerald-400/60 transition-colors"
+            className="w-full pl-10 pr-9 py-2.5 rounded-full bg-[#15161C] border border-white/[0.08] text-xs sm:text-[13px] text-white placeholder-[#92929D] focus:outline-none focus:border-violet-400/60 transition-colors"
           />
           {searchQuery && (
             <button
@@ -129,10 +129,10 @@ export default function Dashboard() {
           />
 
           {/* AI Personalized Recommendations */}
-          <section className="rounded-[18px] bg-[#15161C]/80 border border-emerald-500/20 p-4 sm:p-5">
+          <section className="rounded-[18px] bg-[#15161C]/80 border border-violet-500/20 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-3.5">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-400" />
+                <Sparkles className="w-4 h-4 text-violet-400" />
                 <div>
                   <h2 className="font-display text-sm sm:text-base font-semibold text-white">
                     AI Recommendations For You
@@ -147,7 +147,7 @@ export default function Dashboard() {
                 type="button"
                 onClick={loadRecommendations}
                 disabled={recsLoading}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-xs font-semibold text-emerald-200 cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-violet-500/15 hover:bg-violet-500/25 border border-violet-400/35 text-xs font-semibold text-violet-200 cursor-pointer disabled:opacity-50"
               >
                 {recsLoading ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -172,10 +172,10 @@ export default function Dashboard() {
                       className="rounded-[14px] bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.08] p-3.5 transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-violet-300">
                           {ev.category}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 text-[10px] font-bold">
                           {rec.matchScore}% Match
                         </span>
                       </div>
@@ -200,14 +200,14 @@ export default function Dashboard() {
           <section className="rounded-[18px] bg-[#15161C]/70 border border-white/[0.08] p-4 sm:p-5">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <CalendarDays className="w-4 h-4 text-teal-400" />
+                <CalendarDays className="w-4 h-4 text-purple-400" />
                 <h2 className="font-display text-sm sm:text-base font-semibold text-white">
                   Upcoming Events
                 </h2>
               </div>
               <Link
                 to="/calendar"
-                className="text-xs font-medium text-emerald-300 hover:text-emerald-200"
+                className="text-xs font-medium text-violet-300 hover:text-violet-200"
               >
                 Open Calendar
               </Link>

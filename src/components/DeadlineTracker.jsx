@@ -5,7 +5,7 @@ import { Clock } from 'lucide-react';
 const URGENCY_BADGE = {
   Critical: 'bg-rose-500/20 text-rose-300 border-rose-500/35',
   High: 'bg-amber-500/20 text-amber-300 border-amber-500/35',
-  Medium: 'bg-teal-500/20 text-blue-300 border-teal-500/35',
+  Medium: 'bg-purple-500/20 text-blue-300 border-purple-500/35',
 };
 
 export default function DeadlineTracker({ deadlines }) {
@@ -20,7 +20,7 @@ export default function DeadlineTracker({ deadlines }) {
         </div>
         <Link
           to="/deadlines"
-          className="text-[11px] text-emerald-300 hover:text-emerald-200"
+          className="text-[11px] text-violet-300 hover:text-violet-200"
         >
           See all
         </Link>

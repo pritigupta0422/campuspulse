@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Ticket, Bookmark, History } from 'lucide-react';
+import { Ticket, Bookmark, History, Sparkles, CalendarDays } from 'lucide-react';
 import { useCampus } from '../context/useCampus';
 import EventCard from '../components/EventCard';
 import CampusTimeline from '../components/CampusTimeline';
@@ -10,6 +10,7 @@ import NotificationPanel from '../components/NotificationPanel';
 export default function MyEvents() {
   const {
     events,
+    profile,
     recentlyViewedIds,
     timeline,
     deadlines,
@@ -21,9 +22,21 @@ export default function MyEvents() {
     runSmartReminders,
   } = useCampus();
   const [tab, setTab] = useState('registered');
+  const [nowTs] = useState(() => Date.now());
 
   const registeredEvents = events.filter((e) => e.registered);
   const savedEvents = events.filter((e) => e.saved);
+  const upcomingEvents = events.filter(
+    (e) =>
+      e.eventStatus !== 'UNPUBLISHED' &&
+      e.eventStatus !== 'CANCELLED' &&
+      new Date(e.isoDate).getTime() >= nowTs - 86400000
+  );
+  const recommendedEvents = events.filter(
+    (e) =>
+      e.eventStatus !== 'UNPUBLISHED' &&
+      (profile.interests || []).includes(e.category)
+  );
   const recentlyViewed = (recentlyViewedIds || [])
     .map((id) => events.find((e) => e.id === id))
     .filter(Boolean);
@@ -33,6 +46,10 @@ export default function MyEvents() {
       ? registeredEvents
       : tab === 'saved'
       ? savedEvents
+      : tab === 'upcoming'
+      ? upcomingEvents
+      : tab === 'recommended'
+      ? recommendedEvents
       : recentlyViewed;
 
   return (
@@ -53,7 +70,7 @@ export default function MyEvents() {
             onClick={() => setTab('registered')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
               tab === 'registered'
-                ? 'bg-emerald-500 text-[#08090D]'
+                ? 'bg-violet-500 text-[#08090D]'
                 : 'text-[#92929D] hover:text-white'
             }`}
           >
@@ -65,7 +82,7 @@ export default function MyEvents() {
             onClick={() => setTab('saved')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
               tab === 'saved'
-                ? 'bg-emerald-500 text-[#08090D]'
+                ? 'bg-violet-500 text-[#08090D]'
                 : 'text-[#92929D] hover:text-white'
             }`}
           >
@@ -77,12 +94,36 @@ export default function MyEvents() {
             onClick={() => setTab('recent')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
               tab === 'recent'
-                ? 'bg-emerald-500 text-[#08090D]'
+                ? 'bg-violet-500 text-[#08090D]'
                 : 'text-[#92929D] hover:text-white'
             }`}
           >
             <History className="w-3.5 h-3.5" />
             <span>Recently Viewed ({recentlyViewed.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('upcoming')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              tab === 'upcoming'
+                ? 'bg-violet-500 text-[#08090D]'
+                : 'text-[#92929D] hover:text-white'
+            }`}
+          >
+            <CalendarDays className="w-3.5 h-3.5" />
+            <span>Upcoming ({upcomingEvents.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('recommended')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              tab === 'recommended'
+                ? 'bg-violet-500 text-[#08090D]'
+                : 'text-[#92929D] hover:text-white'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Recommended ({recommendedEvents.length})</span>
           </button>
         </div>
       </div>
@@ -106,7 +147,7 @@ export default function MyEvents() {
           </p>
           <Link
             to="/explore"
-            className="inline-flex items-center px-4 py-2 rounded-full bg-gradient-to-r from-[#17D059] to-teal-500 text-xs font-bold text-[#08090D]"
+            className="inline-flex items-center px-4 py-2 rounded-full bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-xs font-bold text-[#08090D]"
           >
             Explore Events
           </Link>

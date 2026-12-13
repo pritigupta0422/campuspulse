@@ -47,16 +47,16 @@ export default function MusicPlayer({
       className="relative rounded-[20px] bg-[#15161C] border border-white/[0.08] p-5 flex flex-col justify-between overflow-hidden h-full"
     >
       {/* Subtle top ambient glow */}
-      <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full bg-emerald-600/15 blur-3xl pointer-events-none" />
+      <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full bg-violet-600/15 blur-3xl pointer-events-none" />
 
       {/* Header */}
       <div className="relative z-10 flex items-center justify-between mb-4">
         <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#92929D]">
           Now Playing
         </span>
-        <span className="inline-flex items-center gap-1.5 text-[11px] text-emerald-300 bg-emerald-500/10 border border-emerald-400/20 px-2.5 py-0.5 rounded-full">
+        <span className="inline-flex items-center gap-1.5 text-[11px] text-violet-300 bg-violet-500/10 border border-violet-400/20 px-2.5 py-0.5 rounded-full">
           <span
-            className={`w-1.5 h-1.5 rounded-full bg-emerald-400 ${
+            className={`w-1.5 h-1.5 rounded-full bg-violet-400 ${
               isPlaying ? 'animate-pulse' : ''
             }`}
           />
@@ -92,7 +92,7 @@ export default function MusicPlayer({
           aria-label={isLiked ? 'Remove from favorites' : 'Add to favorites'}
           className={`w-9 h-9 rounded-full flex items-center justify-center border transition-all shrink-0 cursor-pointer ${
             isLiked
-              ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+              ? 'bg-violet-500/20 border-violet-400/40 text-violet-300'
               : 'bg-white/[0.04] border-white/[0.08] text-[#92929D] hover:text-white'
           }`}
         >
@@ -127,7 +127,7 @@ export default function MusicPlayer({
           onClick={onToggleShuffle}
           aria-label="Toggle shuffle"
           className={`p-2 rounded-full transition-colors cursor-pointer ${
-            shuffle ? 'text-emerald-400' : 'text-[#92929D] hover:text-white'
+            shuffle ? 'text-violet-400' : 'text-[#92929D] hover:text-white'
           }`}
         >
           <Shuffle className="w-4 h-4" />
@@ -171,7 +171,7 @@ export default function MusicPlayer({
           onClick={onToggleRepeat}
           aria-label="Toggle repeat"
           className={`p-2 rounded-full transition-colors cursor-pointer ${
-            repeat ? 'text-emerald-400' : 'text-[#92929D] hover:text-white'
+            repeat ? 'text-violet-400' : 'text-[#92929D] hover:text-white'
           }`}
         >
           <Repeat className="w-4 h-4" />

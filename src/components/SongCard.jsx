@@ -13,7 +13,7 @@ export default function SongCard({ song, isActive, isPlaying, onPlay }) {
       <div
         className={`relative aspect-square w-full rounded-[14px] overflow-hidden bg-[#1D1E26] border transition-all duration-300 ${
           isActive
-            ? 'border-emerald-400/70 shadow-[0_0_20px_rgba(23,208,89,0.28)]'
+            ? 'border-violet-400/70 shadow-[0_0_20px_rgba(139,92,246,0.28)]'
             : 'border-white/[0.08] group-hover:border-white/[0.2]'
         }`}
       >
@@ -26,7 +26,7 @@ export default function SongCard({ song, isActive, isPlaying, onPlay }) {
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-emerald-900/60 via-[#15161C] to-blue-900/50" />
+          <div className="w-full h-full bg-gradient-to-br from-violet-900/60 via-[#15161C] to-blue-900/50" />
         )}
 
         {/* Hover / Active Play Overlay */}
@@ -48,7 +48,7 @@ export default function SongCard({ song, isActive, isPlaying, onPlay }) {
       <div className="mt-2 px-0.5">
         <p
           className={`text-[13px] font-semibold truncate transition-colors ${
-            isActive ? 'text-emerald-300' : 'text-white group-hover:text-emerald-200'
+            isActive ? 'text-violet-300' : 'text-white group-hover:text-violet-200'
           }`}
         >
           {song.title}

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { INITIAL_EVENTS } from '../../src/data/events.js';
+import { INITIAL_EVENTS, CATEGORIES } from '../../src/data/events.js';
 import {
   INITIAL_NOTICES,
   INITIAL_DEADLINES,
@@ -14,6 +14,7 @@ const DATA_DIR = path.join(__dirname, '..', 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
 
 const DEFAULT_PROFILE = {
+  id: '23051042',
   name: 'Aarav Sharma',
   email: '23051042@kiit.ac.in',
   studentId: 'Roll: 23051042',
@@ -28,8 +29,27 @@ const DEFAULT_PROFILE = {
 };
 
 function createInitialDb() {
+  const events = INITIAL_EVENTS.map((e) => ({ ...e }));
+  const userId = DEFAULT_PROFILE.id;
+
   return {
-    events: INITIAL_EVENTS.map((e) => ({ ...e })),
+    events,
+    categories: CATEGORIES.map((c) => ({ ...c })),
+    registrations: events
+      .filter((e) => e.registered)
+      .map((e) => ({
+        userId,
+        eventId: e.id,
+        registeredAt: '2026-12-12T10:00:00+05:30',
+        status: 'CONFIRMED',
+      })),
+    savedEvents: events
+      .filter((e) => e.saved)
+      .map((e) => ({
+        userId,
+        eventId: e.id,
+        savedAt: '2026-12-12T10:00:00+05:30',
+      })),
     notices: INITIAL_NOTICES.map((n) => ({ ...n })),
     deadlines: INITIAL_DEADLINES.map((d) => ({ ...d })),
     timeline: INITIAL_TIMELINE.map((t) => ({ ...t })),
@@ -51,6 +71,21 @@ export function loadDb() {
     if (fs.existsSync(DB_PATH)) {
       const raw = fs.readFileSync(DB_PATH, 'utf-8');
       db = JSON.parse(raw);
+      // Ensure new relational collections exist on older db.json files
+      if (!Array.isArray(db.categories)) db.categories = CATEGORIES.map((c) => ({ ...c }));
+      if (!Array.isArray(db.registrations)) {
+        const uid = db.profile?.id || DEFAULT_PROFILE.id;
+        db.registrations = (db.events || [])
+          .filter((e) => e.registered)
+          .map((e) => ({ userId: uid, eventId: e.id, registeredAt: new Date().toISOString(), status: 'CONFIRMED' }));
+      }
+      if (!Array.isArray(db.savedEvents)) {
+        const uid = db.profile?.id || DEFAULT_PROFILE.id;
+        db.savedEvents = (db.events || [])
+          .filter((e) => e.saved)
+          .map((e) => ({ userId: uid, eventId: e.id, savedAt: new Date().toISOString() }));
+      }
+      if (!db.profile.id) db.profile.id = DEFAULT_PROFILE.id;
       return db;
     }
   } catch (err) {
@@ -75,4 +110,26 @@ export function saveDb() {
 
 export function getDb() {
   return loadDb();
+}
+
+// Helper to add a notification without creating duplicates
+export function addNotificationUnique(dbRef, { title, message, type = 'info', dedupKey = null }) {
+  const key = dedupKey || `${title}::${message}`.toLowerCase();
+  const exists = dbRef.notifications.some(
+    (n) => (n.dedupKey && n.dedupKey === key) || `${n.title}::${n.message}`.toLowerCase() === key
+  );
+  if (exists) return null;
+
+  const item = {
+    id: `notif-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    title,
+    message,
+    time: 'Just now',
+    unread: true,
+    type,
+    dedupKey: key,
+  };
+  dbRef.notifications.unshift(item);
+  dbRef.notifications = dbRef.notifications.slice(0, 30);
+  return item;
 }

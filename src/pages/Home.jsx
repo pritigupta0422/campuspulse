@@ -214,8 +214,8 @@ export default function Home() {
   return (
     <div className="min-h-screen w-full bg-[#08090D] text-white relative overflow-x-hidden pb-24 md:pb-6">
       {/* Subtle ambient background glows */}
-      <div className="fixed top-[-120px] left-[15%] w-[420px] h-[420px] rounded-full bg-emerald-700/10 blur-[120px] pointer-events-none" />
-      <div className="fixed bottom-[-120px] right-[10%] w-[380px] h-[380px] rounded-full bg-teal-700/10 blur-[120px] pointer-events-none" />
+      <div className="fixed top-[-120px] left-[15%] w-[420px] h-[420px] rounded-full bg-violet-700/10 blur-[120px] pointer-events-none" />
+      <div className="fixed bottom-[-120px] right-[10%] w-[380px] h-[380px] rounded-full bg-purple-700/10 blur-[120px] pointer-events-none" />
 
       <div className="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-7 py-4 sm:py-6 flex items-stretch gap-4 lg:gap-5 relative z-10">
         {/* Left Floating Pill Sidebar */}

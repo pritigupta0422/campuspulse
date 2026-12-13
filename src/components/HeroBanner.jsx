@@ -16,13 +16,13 @@ export default function HeroBanner({ event, onRegister }) {
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#08090D] via-[#08090D]/80 to-[#08090D]/30" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#08090D] via-transparent to-[#08090D]/40" />
-        <div className="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-emerald-600/20 blur-3xl" />
+        <div className="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-violet-600/20 blur-3xl" />
       </div>
 
       {/* Content */}
       <div className="relative z-10 max-w-2xl">
         <div className="flex flex-wrap items-center gap-2 mb-3">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-[11px] font-semibold text-emerald-200 backdrop-blur-md">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-500/20 border border-violet-400/35 text-[11px] font-semibold text-violet-200 backdrop-blur-md">
             <Sparkles className="w-3 h-3" />
             {event.category}
           </span>
@@ -32,7 +32,7 @@ export default function HeroBanner({ event, onRegister }) {
         </div>
 
         <Link to={`/events/${event.id}`} className="group block">
-          <h1 className="font-display text-2xl sm:text-3xl lg:text-[34px] font-bold tracking-tight text-white leading-tight group-hover:text-emerald-200 transition-colors">
+          <h1 className="font-display text-2xl sm:text-3xl lg:text-[34px] font-bold tracking-tight text-white leading-tight group-hover:text-violet-200 transition-colors">
             {event.title}
           </h1>
         </Link>
@@ -44,11 +44,11 @@ export default function HeroBanner({ event, onRegister }) {
         {/* Date & Location */}
         <div className="flex flex-wrap items-center gap-4 mt-3.5 text-xs text-[#92929D]">
           <span className="inline-flex items-center gap-1.5 text-white/85">
-            <Calendar className="w-3.5 h-3.5 text-emerald-400" />
+            <Calendar className="w-3.5 h-3.5 text-violet-400" />
             {event.date} · {event.time}
           </span>
           <span className="inline-flex items-center gap-1.5 text-white/85">
-            <MapPin className="w-3.5 h-3.5 text-teal-400" />
+            <MapPin className="w-3.5 h-3.5 text-purple-400" />
             {event.location}
           </span>
         </div>
@@ -60,8 +60,8 @@ export default function HeroBanner({ event, onRegister }) {
             onClick={() => onRegister(event.id)}
             className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer active:scale-95 ${
               event.registered
-                ? 'bg-white/[0.1] text-emerald-300 border border-emerald-400/45 hover:bg-white/[0.15]'
-                : 'bg-gradient-to-r from-[#17D059] to-teal-500 text-[#08090D] font-bold shadow-[0_6px_24px_rgba(23,208,89,0.35)] hover:opacity-95'
+                ? 'bg-white/[0.1] text-violet-300 border border-violet-400/45 hover:bg-white/[0.15]'
+                : 'bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-[#08090D] font-bold shadow-[0_6px_24px_rgba(139,92,246,0.35)] hover:opacity-95'
             }`}
           >
             {event.registered ? (

@@ -69,7 +69,7 @@ export default function TopCharts({
                   <div className="min-w-0 flex-1">
                     <p
                       className={`text-[13px] font-semibold truncate ${
-                        isActive ? 'text-emerald-300' : 'text-white'
+                        isActive ? 'text-violet-300' : 'text-white'
                       }`}
                     >
                       {song.title}
@@ -95,7 +95,7 @@ export default function TopCharts({
                     aria-label={isLiked ? 'Unlike song' : 'Like song'}
                     className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
                       isLiked
-                        ? 'text-emerald-400 hover:text-emerald-300'
+                        ? 'text-violet-400 hover:text-violet-300'
                         : 'text-[#92929D] hover:text-white'
                     }`}
                   >

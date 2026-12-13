@@ -80,7 +80,7 @@ export default function Assistant() {
     <div className="max-w-5xl flex flex-col gap-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[11px] font-semibold text-emerald-300 mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-400/30 text-[11px] font-semibold text-violet-300 mb-2">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Powered by Google Gemini</span>
           </div>
@@ -95,7 +95,7 @@ export default function Assistant() {
         <span
           className={`self-start px-3 py-1.5 rounded-full text-xs font-medium border ${
             geminiConfigured
-              ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+              ? 'bg-violet-500/15 border-violet-400/35 text-violet-300'
               : 'bg-amber-500/15 border-amber-400/35 text-amber-300'
           }`}
         >
@@ -111,7 +111,7 @@ export default function Assistant() {
             type="button"
             onClick={() => sendQuestion(q)}
             disabled={loading}
-            className="px-3 py-1.5 rounded-full bg-[#15161C] hover:bg-emerald-500/15 border border-white/[0.08] hover:border-emerald-400/40 text-xs text-[#D0D0DC] hover:text-emerald-200 transition-colors cursor-pointer disabled:opacity-50"
+            className="px-3 py-1.5 rounded-full bg-[#15161C] hover:bg-violet-500/15 border border-white/[0.08] hover:border-violet-400/40 text-xs text-[#D0D0DC] hover:text-violet-200 transition-colors cursor-pointer disabled:opacity-50"
           >
             {q}
           </button>
@@ -145,7 +145,7 @@ export default function Assistant() {
               <div
                 className={`max-w-[85%] rounded-[16px] px-4 py-3 text-xs sm:text-sm leading-relaxed ${
                   msg.role === 'user'
-                    ? 'bg-gradient-to-r from-[#17D059] to-teal-500 text-[#08090D] font-medium'
+                    ? 'bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-[#08090D] font-medium'
                     : 'bg-white/[0.04] border border-white/[0.08] text-white'
                 }`}
               >
@@ -167,16 +167,16 @@ export default function Assistant() {
                         </p>
                         <div className="flex flex-wrap items-center gap-2.5 mt-1 text-[10px] text-[#92929D]">
                           <span className="inline-flex items-center gap-1">
-                            <Calendar className="w-3 h-3 text-emerald-400" />
+                            <Calendar className="w-3 h-3 text-violet-400" />
                             {ev.date}
                           </span>
                           <span className="inline-flex items-center gap-1 truncate">
-                            <MapPin className="w-3 h-3 text-teal-400" />
+                            <MapPin className="w-3 h-3 text-purple-400" />
                             {ev.location}
                           </span>
                         </div>
                       </div>
-                      <ArrowRight className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <ArrowRight className="w-4 h-4 text-violet-400 shrink-0" />
                     </Link>
                   ))}
                 </div>
@@ -190,7 +190,7 @@ export default function Assistant() {
                       key={f}
                       type="button"
                       onClick={() => sendQuestion(f)}
-                      className="px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-emerald-500/15 border border-white/[0.08] text-[11px] text-[#B8B8C6] hover:text-emerald-200 cursor-pointer"
+                      className="px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-violet-500/15 border border-white/[0.08] text-[11px] text-[#B8B8C6] hover:text-violet-200 cursor-pointer"
                     >
                       {f}
                     </button>
@@ -202,7 +202,7 @@ export default function Assistant() {
         })}
 
         {loading && (
-          <div className="inline-flex items-center gap-2 text-xs text-emerald-300 px-3 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/20 self-start">
+          <div className="inline-flex items-center gap-2 text-xs text-violet-300 px-3 py-2 rounded-full bg-violet-500/10 border border-violet-500/20 self-start">
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
             <span>Querying CampusPulse database with Gemini...</span>
           </div>
@@ -222,12 +222,12 @@ export default function Assistant() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask about events, deadlines, coding contests, or venues..."
-          className="flex-1 px-4 py-3 rounded-full bg-[#15161C] border border-white/[0.1] text-xs sm:text-sm text-white placeholder-[#92929D] focus:outline-none focus:border-emerald-400/60"
+          className="flex-1 px-4 py-3 rounded-full bg-[#15161C] border border-white/[0.1] text-xs sm:text-sm text-white placeholder-[#92929D] focus:outline-none focus:border-violet-400/60"
         />
         <button
           type="submit"
           disabled={loading || !input.trim()}
-          className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-[#17D059] to-teal-500 text-[#08090D] font-bold text-xs sm:text-sm disabled:opacity-50 cursor-pointer"
+          className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-[#08090D] font-bold text-xs sm:text-sm disabled:opacity-50 cursor-pointer"
         >
           <Send className="w-4 h-4" />
           <span className="hidden sm:inline">Ask Gemini</span>

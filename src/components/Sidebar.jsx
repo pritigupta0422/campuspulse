@@ -45,14 +45,14 @@ export default function Sidebar({ registeredCount = 0, savedCount = 0, profile }
             to="/"
             className="flex items-center gap-3 px-1.5 py-1 group"
           >
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-teal-500 flex items-center justify-center shrink-0 shadow-[0_0_24px_rgba(23,208,89,0.35)] group-hover:scale-105 transition-transform">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-violet-500 via-purple-500 to-purple-500 flex items-center justify-center shrink-0 shadow-[0_0_24px_rgba(139,92,246,0.35)] group-hover:scale-105 transition-transform">
               <Zap className="w-5 h-5 text-white fill-current" />
             </div>
             <div className="hidden xl:block min-w-0">
               <p className="font-display text-sm font-bold tracking-wider text-white">
                 CAMPUSPULSE
               </p>
-              <p className="text-[10px] text-[#17D059] font-medium truncate">
+              <p className="text-[10px] text-[#8B5CF6] font-medium truncate">
                 KIIT University
               </p>
             </div>
@@ -78,7 +78,7 @@ export default function Sidebar({ registeredCount = 0, savedCount = 0, profile }
                   className={({ isActive }) =>
                     `flex items-center justify-between gap-3 px-3 py-2.5 rounded-[14px] text-[13px] font-medium transition-all duration-200 ${
                       isActive
-                        ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/15 text-emerald-200 border border-emerald-500/30 shadow-[0_0_16px_rgba(23,208,89,0.16)]'
+                        ? 'bg-gradient-to-r from-violet-500/20 to-purple-500/15 text-violet-200 border border-violet-500/30 shadow-[0_0_16px_rgba(139,92,246,0.16)]'
                         : 'text-[#92929D] hover:text-white hover:bg-white/[0.05] border border-transparent'
                     }`
                   }
@@ -88,7 +88,7 @@ export default function Sidebar({ registeredCount = 0, savedCount = 0, profile }
                     <span className="hidden xl:inline truncate">{item.label}</span>
                   </div>
                   {badge !== null && (
-                    <span className="hidden xl:inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-semibold bg-emerald-500/25 text-emerald-200">
+                    <span className="hidden xl:inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-semibold bg-violet-500/25 text-violet-200">
                       {badge}
                     </span>
                   )}
@@ -106,7 +106,7 @@ export default function Sidebar({ registeredCount = 0, savedCount = 0, profile }
           <img
             src={profile?.avatar}
             alt={profile?.name}
-            className="w-9 h-9 rounded-full object-cover shrink-0 border border-emerald-400/40"
+            className="w-9 h-9 rounded-full object-cover shrink-0 border border-violet-400/40"
           />
           <div className="hidden xl:block min-w-0">
             <p className="text-xs font-semibold text-white truncate">
@@ -122,14 +122,14 @@ export default function Sidebar({ registeredCount = 0, savedCount = 0, profile }
       {/* Mobile Top Header for Brand, Deadlines, Saved & Profile */}
       <div className="md:hidden fixed top-0 inset-x-0 z-40 flex items-center justify-between px-4 py-2.5 bg-[#08090D]/90 backdrop-blur-xl border-b border-white/[0.08]">
         <NavLink to="/" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 via-teal-500 to-teal-500 flex items-center justify-center shadow-[0_0_16px_rgba(23,208,89,0.3)]">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 via-purple-500 to-purple-500 flex items-center justify-center shadow-[0_0_16px_rgba(139,92,246,0.3)]">
             <Zap className="w-4 h-4 text-white fill-current" />
           </div>
           <div>
             <p className="font-display text-xs font-bold tracking-wider text-white leading-none">
               CAMPUSPULSE
             </p>
-            <p className="text-[9px] text-[#17D059] font-medium mt-0.5">
+            <p className="text-[9px] text-[#8B5CF6] font-medium mt-0.5">
               KIIT University
             </p>
           </div>
@@ -142,7 +142,7 @@ export default function Sidebar({ registeredCount = 0, savedCount = 0, profile }
             className={({ isActive }) =>
               `w-8 h-8 rounded-full flex items-center justify-center border ${
                 isActive
-                  ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                  ? 'bg-violet-500/20 border-violet-400/40 text-violet-300'
                   : 'bg-white/[0.04] border-white/[0.08] text-[#92929D]'
               }`
             }
@@ -155,7 +155,7 @@ export default function Sidebar({ registeredCount = 0, savedCount = 0, profile }
             className={({ isActive }) =>
               `w-8 h-8 rounded-full flex items-center justify-center border ${
                 isActive
-                  ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                  ? 'bg-violet-500/20 border-violet-400/40 text-violet-300'
                   : 'bg-white/[0.04] border-white/[0.08] text-[#92929D]'
               }`
             }
@@ -166,7 +166,7 @@ export default function Sidebar({ registeredCount = 0, savedCount = 0, profile }
             <img
               src={profile?.avatar}
               alt={profile?.name}
-              className="w-8 h-8 rounded-full object-cover border border-emerald-400/50"
+              className="w-8 h-8 rounded-full object-cover border border-violet-400/50"
             />
           </NavLink>
         </div>
@@ -193,7 +193,7 @@ export default function Sidebar({ registeredCount = 0, savedCount = 0, profile }
               className={({ isActive }) =>
                 `flex flex-col items-center gap-1 px-2.5 py-1.5 rounded-xl transition-colors ${
                   isActive
-                    ? 'text-emerald-300 bg-emerald-500/15'
+                    ? 'text-violet-300 bg-violet-500/15'
                     : 'text-[#92929D]'
                 }`
               }

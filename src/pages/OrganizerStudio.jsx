@@ -132,7 +132,7 @@ export default function OrganizerStudio() {
           }
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
             isOrganizer
-              ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
+              ? 'bg-violet-500/20 border-violet-400/40 text-violet-200'
               : 'bg-white/[0.05] border-white/[0.1] text-[#D0D0DC] hover:text-white'
           }`}
         >
@@ -169,7 +169,7 @@ export default function OrganizerStudio() {
         {/* 7. AI Event Description Generator */}
         <section className="lg:col-span-7 rounded-[20px] bg-[#15161C] border border-white/[0.08] p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-emerald-400" />
+            <Sparkles className="w-4 h-4 text-violet-400" />
             <h2 className="font-display text-base font-semibold text-white">
               AI Event Description Generator
             </h2>
@@ -246,7 +246,7 @@ export default function OrganizerStudio() {
             <button
               type="submit"
               disabled={!isOrganizer || genLoading || !form.title.trim()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#17D059] to-teal-500 text-[#08090D] font-bold disabled:opacity-45 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-[#08090D] font-bold disabled:opacity-45 cursor-pointer"
             >
               {genLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -259,16 +259,16 @@ export default function OrganizerStudio() {
 
           {/* Draft Review & Organizer Approval */}
           {draft && (
-            <div className="rounded-[16px] bg-[#08090D] border border-emerald-400/35 p-4 space-y-3 text-xs">
+            <div className="rounded-[16px] bg-[#08090D] border border-violet-400/35 p-4 space-y-3 text-xs">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-emerald-300">
+                <span className="font-semibold text-violet-300">
                   AI Draft Ready — Review & Approve
                 </span>
                 <button
                   type="button"
                   onClick={handleApprovePublish}
                   disabled={publishing}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-500 text-[#08090D] font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-violet-500 text-[#08090D] font-bold cursor-pointer"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>{publishing ? 'Publishing...' : 'Approve & Publish'}</span>
@@ -293,7 +293,7 @@ export default function OrganizerStudio() {
               </div>
               <div>
                 <p className="text-[#92929D] font-medium">Social Media Caption</p>
-                <p className="text-emerald-200 mt-0.5">{draft.socialCaption}</p>
+                <p className="text-violet-200 mt-0.5">{draft.socialCaption}</p>
               </div>
             </div>
           )}
@@ -302,7 +302,7 @@ export default function OrganizerStudio() {
         {/* 6. Event Change Detection */}
         <section className="lg:col-span-5 rounded-[20px] bg-[#15161C] border border-white/[0.08] p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <Edit3 className="w-4 h-4 text-teal-400" />
+            <Edit3 className="w-4 h-4 text-purple-400" />
             <h2 className="font-display text-base font-semibold text-white">
               Event Change Detection
             </h2>
@@ -349,7 +349,7 @@ export default function OrganizerStudio() {
             <button
               type="submit"
               disabled={!isOrganizer || updating}
-              className="w-full py-2.5 rounded-full bg-white/[0.1] hover:bg-emerald-500/25 border border-white/[0.1] text-white font-semibold disabled:opacity-45 cursor-pointer"
+              className="w-full py-2.5 rounded-full bg-white/[0.1] hover:bg-violet-500/25 border border-white/[0.1] text-white font-semibold disabled:opacity-45 cursor-pointer"
             >
               {updating ? 'Detecting Changes & Notifying...' : 'Save & Notify Registered Students'}
             </button>

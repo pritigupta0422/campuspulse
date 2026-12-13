@@ -10,6 +10,10 @@ import {
   EyeOff,
   Loader2,
   Wand2,
+  Edit3,
+  Trash2,
+  Archive,
+  Plus,
 } from 'lucide-react';
 import { useCampus } from '../context/useCampus';
 import { FEE_STATUS } from '../data/events';
@@ -19,14 +23,28 @@ export default function AdminDashboard() {
     profile,
     updateProfile,
     events,
+    categories,
     syncLogs,
     syncKiitOfficialEvents,
     adminEventAction,
+    updateOrganizerEvent,
+    archiveOrDeleteEvent,
+    createCategory,
+    deleteCategory,
   } = useCampus();
 
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState(null);
   const [lastSyncLog, setLastSyncLog] = useState(null);
+
+  // Edit event modal/drawer state
+  const [editingEvent, setEditingEvent] = useState(null);
+  const [editForm, setEditForm] = useState({});
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  // Category management state
+  const [newCatTitle, setNewCatTitle] = useState('');
+  const [newCatSub, setNewCatSub] = useState('');
 
   const isAdmin = profile.role === 'organizer' || profile.role === 'admin';
 
@@ -49,15 +67,54 @@ export default function AdminDashboard() {
     }
   };
 
+  const openEdit = (ev) => {
+    setEditingEvent(ev);
+    setEditForm({
+      title: ev.title,
+      category: ev.category,
+      date: ev.date,
+      time: ev.time,
+      location: ev.location,
+      registrationDeadline: ev.registrationDeadline || '',
+      registrationUrl: ev.registrationUrl || '',
+    });
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingEvent) return;
+    setSavingEdit(true);
+    try {
+      await updateOrganizerEvent(editingEvent.id, editForm);
+      setEditingEvent(null);
+    } catch (err) {
+      setSyncError(err.message);
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleAddCategory = async (e) => {
+    e.preventDefault();
+    if (!newCatTitle.trim()) return;
+    try {
+      await createCategory(newCatTitle.trim(), newCatSub.trim());
+      setNewCatTitle('');
+      setNewCatSub('');
+    } catch (err) {
+      setSyncError(err.message);
+    }
+  };
+
   return (
     <div className="max-w-6xl flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
-            Admin & KIIT Event Verification
+            Admin Management & KIIT Sync
           </h1>
           <p className="text-xs text-[#92929D] mt-0.5">
-            Synchronize official KIIT University feeds, verify fee status, and approve imported events
+            Synchronize KIIT feeds, edit events, verify fees, archive/delete, and manage categories
           </p>
         </div>
 
@@ -69,7 +126,7 @@ export default function AdminDashboard() {
             }
             className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border cursor-pointer ${
               isAdmin
-                ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
+                ? 'bg-violet-500/20 border-violet-400/40 text-violet-200'
                 : 'bg-white/[0.05] border-white/[0.1] text-[#D0D0DC]'
             }`}
           >
@@ -81,15 +138,15 @@ export default function AdminDashboard() {
             to="/organizer"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-xs font-semibold text-white"
           >
-            <Wand2 className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Add / Edit Event</span>
+            <Wand2 className="w-3.5 h-3.5 text-violet-400" />
+            <span>Add Event</span>
           </Link>
 
           <button
             type="button"
             onClick={handleSync}
             disabled={!isAdmin || syncing}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-[#17D059] to-teal-500 text-[#08090D] font-bold text-xs disabled:opacity-45 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-white font-bold text-xs disabled:opacity-45 cursor-pointer"
           >
             {syncing ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -101,39 +158,128 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Clear Sync Error Banner when external source is unreachable */}
       {syncError && (
         <div className="rounded-[16px] bg-rose-500/10 border border-rose-500/35 p-4 flex items-start gap-3 text-xs text-rose-200">
           <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
           <div>
-            <p className="font-semibold">KIIT Official Source Synchronization Error</p>
+            <p className="font-semibold">KIIT Official Source Synchronization Notice</p>
             <p className="mt-0.5 text-rose-200/85">{syncError}</p>
           </div>
         </div>
       )}
 
       {lastSyncLog && !syncError && (
-        <div className="rounded-[16px] bg-emerald-500/10 border border-emerald-400/35 p-4 text-xs text-emerald-200">
+        <div className="rounded-[16px] bg-violet-500/10 border border-violet-400/35 p-4 text-xs text-violet-200">
           Sync completed ({lastSyncLog.methodUsed}): Imported {lastSyncLog.importedCount}, Updated{' '}
           {lastSyncLog.updatedCount}, Skipped duplicates {lastSyncLog.skippedDuplicates}.
         </div>
       )}
 
-      {/* Events Verification & Fee Table */}
+      {/* Inline Edit Modal/Panel */}
+      {editingEvent && (
+        <form
+          onSubmit={handleSaveEdit}
+          className="rounded-[20px] bg-[#15161C] border border-violet-400/40 p-5 space-y-3 text-xs"
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-sm font-semibold text-white">
+              Editing: {editingEvent.title}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setEditingEvent(null)}
+              className="text-[#92929D] hover:text-white cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <input
+              type="text"
+              value={editForm.title}
+              onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+              placeholder="Title"
+              className="px-3 py-2 rounded-[10px] bg-[#08090D] border border-white/[0.1] text-white"
+            />
+            <select
+              value={editForm.category}
+              onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
+              className="px-3 py-2 rounded-[10px] bg-[#08090D] border border-white/[0.1] text-white"
+            >
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={editForm.location}
+              onChange={(e) => setEditForm({ ...editForm, location: e.target.value })}
+              placeholder="Venue"
+              className="px-3 py-2 rounded-[10px] bg-[#08090D] border border-white/[0.1] text-white"
+            />
+            <input
+              type="text"
+              value={editForm.date}
+              onChange={(e) => setEditForm({ ...editForm, date: e.target.value })}
+              placeholder="Date"
+              className="px-3 py-2 rounded-[10px] bg-[#08090D] border border-white/[0.1] text-white"
+            />
+            <input
+              type="text"
+              value={editForm.time}
+              onChange={(e) => setEditForm({ ...editForm, time: e.target.value })}
+              placeholder="Time"
+              className="px-3 py-2 rounded-[10px] bg-[#08090D] border border-white/[0.1] text-white"
+            />
+            <input
+              type="text"
+              value={editForm.registrationDeadline}
+              onChange={(e) =>
+                setEditForm({ ...editForm, registrationDeadline: e.target.value })
+              }
+              placeholder="Registration Deadline"
+              className="px-3 py-2 rounded-[10px] bg-[#08090D] border border-white/[0.1] text-white"
+            />
+          </div>
+
+          <input
+            type="text"
+            value={editForm.registrationUrl}
+            onChange={(e) =>
+              setEditForm({ ...editForm, registrationUrl: e.target.value })
+            }
+            placeholder="Official Registration URL (leave blank for internal CampusPulse registration)"
+            className="w-full px-3 py-2 rounded-[10px] bg-[#08090D] border border-white/[0.1] text-white"
+          />
+
+          <button
+            type="submit"
+            disabled={savingEdit}
+            className="px-4 py-2 rounded-full bg-violet-500 text-white font-semibold cursor-pointer"
+          >
+            {savingEdit ? 'Saving...' : 'Save Changes & Notify Registered Students'}
+          </button>
+        </form>
+      )}
+
+      {/* Events Verification & Management Table */}
       <section className="rounded-[20px] bg-[#15161C] border border-white/[0.08] p-5 space-y-4">
         <h2 className="font-display text-base font-semibold text-white">
-          Event Verification Queue ({events.length})
+          Events Management & Verification ({events.length})
         </h2>
 
         <div className="space-y-3">
           {events.map((ev) => (
             <div
               key={ev.id}
-              className="rounded-[14px] bg-[#0E0F14] border border-white/[0.08] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+              className="rounded-[14px] bg-[#0E0F14] border border-white/[0.08] p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4"
             >
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <span className="px-2 py-0.5 rounded-full bg-white/[0.06] text-[10px] font-medium text-emerald-300">
+                  <span className="px-2 py-0.5 rounded-full bg-white/[0.06] text-[10px] font-medium text-violet-300">
                     {ev.verificationStatus || 'VERIFIED'}
                   </span>
                   <span className="px-2 py-0.5 rounded-full bg-white/[0.06] text-[10px] font-medium text-white/80">
@@ -141,19 +287,11 @@ export default function AdminDashboard() {
                   </span>
                   <span className="text-[11px] text-[#92929D]">{ev.eventSource}</span>
                 </div>
-                <Link to={`/events/${ev.id}`} className="text-sm font-semibold text-white hover:text-emerald-200">
+                <Link to={`/events/${ev.id}`} className="text-sm font-semibold text-white hover:text-violet-200">
                   {ev.title}
                 </Link>
                 <p className="text-[11px] text-[#92929D] mt-0.5">
-                  {ev.date} · {ev.location} · Source:{' '}
-                  <a
-                    href={ev.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-emerald-300 underline"
-                  >
-                    Official Link
-                  </a>
+                  {ev.date} · {ev.location}
                 </p>
               </div>
 
@@ -175,8 +313,18 @@ export default function AdminDashboard() {
                 <button
                   type="button"
                   disabled={!isAdmin}
+                  onClick={() => openEdit(ev)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.06] text-white border border-white/[0.1] disabled:opacity-45 cursor-pointer"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Edit</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!isAdmin}
                   onClick={() => adminEventAction(ev.id, 'approve')}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/35 disabled:opacity-45 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/35 disabled:opacity-45 cursor-pointer"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Approve</span>
@@ -215,8 +363,79 @@ export default function AdminDashboard() {
                     </>
                   )}
                 </button>
+
+                <button
+                  type="button"
+                  disabled={!isAdmin}
+                  onClick={() => archiveOrDeleteEvent(ev.id, 'archive')}
+                  title="Cancel & Archive Event"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/30 disabled:opacity-45 cursor-pointer"
+                >
+                  <Archive className="w-3.5 h-3.5" />
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!isAdmin}
+                  onClick={() => archiveOrDeleteEvent(ev.id, 'hard')}
+                  title="Delete Permanently"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/30 disabled:opacity-45 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Manage Categories */}
+      <section className="rounded-[20px] bg-[#15161C] border border-white/[0.08] p-5 space-y-3">
+        <h2 className="font-display text-sm font-semibold text-white">
+          Manage Event Categories
+        </h2>
+        <form onSubmit={handleAddCategory} className="flex flex-wrap gap-2 text-xs">
+          <input
+            type="text"
+            value={newCatTitle}
+            onChange={(e) => setNewCatTitle(e.target.value)}
+            placeholder="New category name"
+            className="px-3 py-2 rounded-full bg-[#08090D] border border-white/[0.1] text-white"
+          />
+          <input
+            type="text"
+            value={newCatSub}
+            onChange={(e) => setNewCatSub(e.target.value)}
+            placeholder="Subtitle (optional)"
+            className="px-3 py-2 rounded-full bg-[#08090D] border border-white/[0.1] text-white"
+          />
+          <button
+            type="submit"
+            disabled={!isAdmin || !newCatTitle.trim()}
+            className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-violet-500 text-white font-semibold disabled:opacity-45 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Category</span>
+          </button>
+        </form>
+
+        <div className="flex flex-wrap gap-2 pt-1">
+          {categories.map((c) => (
+            <span
+              key={c.id}
+              className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0E0F14] border border-white/[0.08] text-xs text-white"
+            >
+              <span>{c.title}</span>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => deleteCategory(c.id)}
+                  className="text-[#92929D] hover:text-rose-300 cursor-pointer"
+                >
+                  ×
+                </button>
+              )}
+            </span>
           ))}
         </div>
       </section>

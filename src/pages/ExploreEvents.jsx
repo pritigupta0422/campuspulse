@@ -24,10 +24,19 @@ export default function ExploreEvents({ savedOnly = false, freeOnly = false }) {
   const [venueFilter, setVenueFilter] = useState('ALL');
   const [deptFilter, setDeptFilter] = useState('ALL');
   const [regStatusFilter, setRegStatusFilter] = useState('ALL');
-  const [dateFilter, setDateFilter] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [upcomingOnly, setUpcomingOnly] = useState(false);
+  const [nowTs] = useState(() => Date.now());
 
   const publishedEvents = useMemo(
-    () => events.filter((e) => e.eventStatus !== 'UNPUBLISHED'),
+    () =>
+      events.filter(
+        (e) =>
+          e.eventStatus !== 'UNPUBLISHED' &&
+          e.eventStatus !== 'ARCHIVED' &&
+          e.eventStatus !== 'CANCELLED'
+      ),
     [events]
   );
 
@@ -81,9 +90,11 @@ export default function ExploreEvents({ savedOnly = false, freeOnly = false }) {
       if (deptFilter !== 'ALL' && e.department !== deptFilter) return false;
       if (regStatusFilter === 'OPEN' && e.registrationOpen === false) return false;
       if (regStatusFilter === 'REGISTERED' && !e.registered) return false;
-      if (dateFilter && !(e.startDate || '').includes(dateFilter) && !(e.date || '').includes(dateFilter)) {
+      if (upcomingOnly && new Date(e.isoDate).getTime() < nowTs - 86400000) {
         return false;
       }
+      if (dateFrom && (e.startDate || '') < dateFrom) return false;
+      if (dateTo && (e.startDate || '') > dateTo) return false;
       const qOk =
         !q ||
         e.title.toLowerCase().includes(q) ||
@@ -101,7 +112,10 @@ export default function ExploreEvents({ savedOnly = false, freeOnly = false }) {
     venueFilter,
     deptFilter,
     regStatusFilter,
-    dateFilter,
+    dateFrom,
+    dateTo,
+    upcomingOnly,
+    nowTs,
     searchQuery,
     aiResult,
   ]);
@@ -133,7 +147,7 @@ export default function ExploreEvents({ savedOnly = false, freeOnly = false }) {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Filter by name, club, or venue..."
-            className="w-full pl-10 pr-9 py-2.5 rounded-full bg-[#15161C] border border-white/[0.08] text-xs sm:text-[13px] text-white placeholder-[#92929D] focus:outline-none focus:border-emerald-400/60"
+            className="w-full pl-10 pr-9 py-2.5 rounded-full bg-[#15161C] border border-white/[0.08] text-xs sm:text-[13px] text-white placeholder-[#92929D] focus:outline-none focus:border-violet-400/60"
           />
           {searchQuery && (
             <button
@@ -149,23 +163,23 @@ export default function ExploreEvents({ savedOnly = false, freeOnly = false }) {
 
       {/* AI Natural Language Event Discovery */}
       {!savedOnly && !freeOnly && (
-        <div className="rounded-[18px] bg-[#15161C] border border-emerald-500/20 p-4 flex flex-col gap-2.5">
+        <div className="rounded-[18px] bg-[#15161C] border border-violet-500/20 p-4 flex flex-col gap-2.5">
           <form onSubmit={handleAiDiscover} className="flex flex-col sm:flex-row gap-2.5">
             <div className="relative flex-1">
-              <Sparkles className="w-4 h-4 text-emerald-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Sparkles className="w-4 h-4 text-violet-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={aiQuery}
                 onChange={(e) => setAiQuery(e.target.value)}
                 placeholder='AI Discovery: e.g. "Show free coding events this month" or "events with registration open"'
-                className="w-full pl-10 pr-4 py-2.5 rounded-full bg-[#08090D] border border-white/[0.08] text-xs text-white placeholder-[#92929D] focus:outline-none focus:border-emerald-400/60"
+                className="w-full pl-10 pr-4 py-2.5 rounded-full bg-[#08090D] border border-white/[0.08] text-xs text-white placeholder-[#92929D] focus:outline-none focus:border-violet-400/60"
               />
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="submit"
                 disabled={aiLoading || !aiQuery.trim()}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#17D059] to-teal-500 text-[#08090D] font-bold text-xs disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-[#08090D] font-bold text-xs disabled:opacity-50 cursor-pointer"
               >
                 {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                 <span>AI Search</span>
@@ -187,7 +201,7 @@ export default function ExploreEvents({ savedOnly = false, freeOnly = false }) {
 
           {aiError && <p className="text-xs text-rose-300">{aiError}</p>}
           {aiResult && (
-            <p className="text-xs text-emerald-200">
+            <p className="text-xs text-violet-200">
               <span className="font-semibold">Gemini Match:</span> {aiResult.explanation}
             </p>
           )}
@@ -198,7 +212,7 @@ export default function ExploreEvents({ savedOnly = false, freeOnly = false }) {
       {!savedOnly && (
         <div className="rounded-[16px] bg-[#15161C]/70 border border-white/[0.08] p-3.5 flex flex-wrap items-center gap-2.5 text-xs">
           <span className="inline-flex items-center gap-1 text-[#92929D] font-medium mr-1">
-            <Filter className="w-3.5 h-3.5 text-emerald-400" />
+            <Filter className="w-3.5 h-3.5 text-violet-400" />
             Filters:
           </span>
 
@@ -250,18 +264,45 @@ export default function ExploreEvents({ savedOnly = false, freeOnly = false }) {
             <option value="REGISTERED">My Registered</option>
           </select>
 
-          <input
-            type="date"
-            value={dateFilter}
-            onChange={(e) => setDateFilter(e.target.value)}
-            className="px-3 py-1.5 rounded-full bg-[#08090D] border border-white/[0.08] text-white"
-          />
+          <label className="inline-flex items-center gap-1.5 text-[#92929D]">
+            <span>From</span>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="px-2.5 py-1.5 rounded-full bg-[#08090D] border border-white/[0.08] text-white"
+            />
+          </label>
+
+          <label className="inline-flex items-center gap-1.5 text-[#92929D]">
+            <span>To</span>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              className="px-2.5 py-1.5 rounded-full bg-[#08090D] border border-white/[0.08] text-white"
+            />
+          </label>
+
+          <button
+            type="button"
+            onClick={() => setUpcomingOnly((u) => !u)}
+            className={`px-3 py-1.5 rounded-full border cursor-pointer ${
+              upcomingOnly
+                ? 'bg-violet-500/25 border-violet-400/50 text-violet-200'
+                : 'bg-[#08090D] border-white/[0.08] text-[#92929D]'
+            }`}
+          >
+            Upcoming Only
+          </button>
 
           {(feeFilter !== 'ALL' ||
             venueFilter !== 'ALL' ||
             deptFilter !== 'ALL' ||
             regStatusFilter !== 'ALL' ||
-            dateFilter) && (
+            upcomingOnly ||
+            dateFrom ||
+            dateTo) && (
             <button
               type="button"
               onClick={() => {
@@ -269,9 +310,11 @@ export default function ExploreEvents({ savedOnly = false, freeOnly = false }) {
                 setVenueFilter('ALL');
                 setDeptFilter('ALL');
                 setRegStatusFilter('ALL');
-                setDateFilter('');
+                setUpcomingOnly(false);
+                setDateFrom('');
+                setDateTo('');
               }}
-              className="px-3 py-1.5 rounded-full text-emerald-300 hover:text-emerald-200 cursor-pointer"
+              className="px-3 py-1.5 rounded-full text-violet-300 hover:text-violet-200 cursor-pointer"
             >
               Reset
             </button>
@@ -290,7 +333,7 @@ export default function ExploreEvents({ savedOnly = false, freeOnly = false }) {
               onClick={() => setSelectedCategory(cat)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-medium shrink-0 transition-all cursor-pointer ${
                 active
-                  ? 'bg-gradient-to-r from-[#17D059] to-teal-500 text-[#08090D] font-bold shadow-[0_0_16px_rgba(23,208,89,0.3)]'
+                  ? 'bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-[#08090D] font-bold shadow-[0_0_16px_rgba(139,92,246,0.3)]'
                   : 'bg-[#15161C] border border-white/[0.08] text-[#92929D] hover:text-white'
               }`}
             >

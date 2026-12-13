@@ -17,7 +17,7 @@ export default function CategoryCards({ selectedCategory, onSelectCategory }) {
           <button
             type="button"
             onClick={() => onSelectCategory('All')}
-            className="text-xs font-medium text-emerald-300 hover:text-emerald-200 cursor-pointer"
+            className="text-xs font-medium text-violet-300 hover:text-violet-200 cursor-pointer"
           >
             Reset filter
           </button>
@@ -36,7 +36,7 @@ export default function CategoryCards({ selectedCategory, onSelectCategory }) {
               }
               className={`group relative w-[142px] sm:w-[154px] h-[104px] shrink-0 rounded-[16px] overflow-hidden text-left border transition-all duration-300 cursor-pointer ${
                 isActive
-                  ? 'border-emerald-400 shadow-[0_0_20px_rgba(23,208,89,0.3)]'
+                  ? 'border-violet-400 shadow-[0_0_20px_rgba(139,92,246,0.3)]'
                   : 'border-white/[0.08] hover:border-white/[0.22]'
               }`}
             >

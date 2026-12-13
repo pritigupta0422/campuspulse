@@ -25,7 +25,7 @@ export default function TrendingSection({
               onClick={() => onSelectCard(card.filter)}
               className={`group relative overflow-hidden rounded-[14px] p-3 text-left border transition-all duration-200 min-h-[76px] flex flex-col justify-between cursor-pointer bg-gradient-to-br ${card.accent} ${
                 isActive
-                  ? 'border-emerald-400/60 shadow-[0_0_16px_rgba(23,208,89,0.22)]'
+                  ? 'border-violet-400/60 shadow-[0_0_16px_rgba(139,92,246,0.22)]'
                   : 'border-white/[0.07] hover:border-white/[0.18] hover:bg-white/[0.04]'
               }`}
             >

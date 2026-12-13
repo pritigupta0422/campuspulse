@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { CampusContext } from './useCampus';
-import { INITIAL_EVENTS } from '../data/events';
+import { INITIAL_EVENTS, CATEGORIES } from '../data/events';
 import {
   INITIAL_NOTICES,
   INITIAL_DEADLINES,
@@ -24,6 +24,7 @@ const DEFAULT_PROFILE = {
 
 export function CampusProvider({ children }) {
   const [events, setEvents] = useState(INITIAL_EVENTS);
+  const [categories, setCategories] = useState(CATEGORIES);
   const [notices, setNotices] = useState(INITIAL_NOTICES);
   const [deadlines, setDeadlines] = useState(INITIAL_DEADLINES);
   const [timeline, setTimeline] = useState(INITIAL_TIMELINE);
@@ -55,6 +56,7 @@ export function CampusProvider({ children }) {
       .then((data) => {
         if (!active || !data) return;
         if (Array.isArray(data.events)) setEvents(data.events);
+        if (Array.isArray(data.categories)) setCategories(data.categories);
         if (Array.isArray(data.notices)) setNotices(data.notices);
         if (Array.isArray(data.deadlines)) setDeadlines(data.deadlines);
         if (Array.isArray(data.timeline)) setTimeline(data.timeline);
@@ -76,56 +78,35 @@ export function CampusProvider({ children }) {
     async (eventId) => {
       const target = events.find((e) => e.id === eventId);
       if (!target) return;
-      const nextReg = !target.registered;
 
-      // Optimistic UI update
-      setEvents((prev) =>
-        prev.map((e) =>
-          e.id === eventId
-            ? {
-                ...e,
-                registered: nextReg,
-                registrations: nextReg
-                  ? e.registrations + 1
-                  : Math.max(0, e.registrations - 1),
-              }
-            : e
-        )
-      );
-
-      if (nextReg) {
-        setNotifications((prev) => [
-          {
-            id: `notif-${Date.now()}`,
-            title: `Registered: ${target.title}`,
-            message: `Your seat is confirmed for ${target.date} at ${target.location}.`,
-            time: 'Just now',
-            unread: true,
-          },
-          ...prev,
-        ]);
-        showToast(`Registered for ${target.title}`);
-      } else {
-        showToast(`Registration cancelled for ${target.title}`);
+      if (target.registrationUrl && target.registrationUrl.startsWith('http')) {
+        window.open(target.registrationUrl, '_blank', 'noopener,noreferrer');
+        return;
       }
 
+      const method = target.registered ? 'DELETE' : 'POST';
       try {
-        const res = await fetch(`/api/events/${eventId}/register`, {
-          method: 'POST',
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.event) {
-            setEvents((prev) =>
-              prev.map((e) => (e.id === eventId ? data.event : e))
-            );
-          }
-          if (Array.isArray(data.notifications)) {
-            setNotifications(data.notifications);
-          }
+        const res = await fetch(`/api/events/${eventId}/register`, { method });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || 'Registration update failed');
+          return;
         }
+        if (data.event) {
+          setEvents((prev) =>
+            prev.map((e) => (e.id === eventId ? data.event : e))
+          );
+        }
+        if (Array.isArray(data.notifications)) {
+          setNotifications(data.notifications);
+        }
+        showToast(
+          method === 'POST'
+            ? `Confirmed registration for ${target.title}`
+            : `Cancelled registration for ${target.title}`
+        );
       } catch {
-        // Local optimistic state remains active
+        showToast('Unable to reach server for registration');
       }
     },
     [events, showToast]
@@ -303,8 +284,59 @@ export function CampusProvider({ children }) {
     [profile.role, showToast]
   );
 
+  const archiveOrDeleteEvent = useCallback(
+    async (eventId, mode = 'archive') => {
+      const res = await fetch(`/api/admin/events/${eventId}?mode=${mode}`, {
+        method: 'DELETE',
+        headers: { 'x-campus-role': profile.role || 'student' },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to delete/archive event');
+      if (Array.isArray(data.events)) setEvents(data.events);
+      if (Array.isArray(data.notifications)) setNotifications(data.notifications);
+      showToast(mode === 'hard' ? 'Event deleted permanently' : 'Event cancelled & archived');
+    },
+    [profile.role, showToast]
+  );
+
+  const createCategory = useCallback(
+    async (title, subtitle) => {
+      const res = await fetch('/api/admin/categories', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-campus-role': profile.role || 'student',
+        },
+        body: JSON.stringify({ title, subtitle }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to add category');
+      if (Array.isArray(data.categories)) setCategories(data.categories);
+      showToast(`Added category: ${title}`);
+    },
+    [profile.role, showToast]
+  );
+
+  const deleteCategory = useCallback(
+    async (categoryId) => {
+      const res = await fetch(
+        `/api/admin/categories/${encodeURIComponent(categoryId)}`,
+        {
+          method: 'DELETE',
+          headers: { 'x-campus-role': profile.role || 'student' },
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to delete category');
+      if (Array.isArray(data.categories)) setCategories(data.categories);
+      showToast(`Removed category: ${categoryId}`);
+    },
+    [profile.role, showToast]
+  );
+
   const value = {
     events,
+    categories,
     notices,
     deadlines,
     timeline,
@@ -328,6 +360,9 @@ export function CampusProvider({ children }) {
     recordEventView,
     syncKiitOfficialEvents,
     adminEventAction,
+    archiveOrDeleteEvent,
+    createCategory,
+    deleteCategory,
     toast,
   };
 

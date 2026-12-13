@@ -38,7 +38,7 @@ export default function GenreSection({
                   onClick={() => onSelectCategory(cat)}
                   className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-all shrink-0 cursor-pointer ${
                     active
-                      ? 'bg-gradient-to-r from-emerald-500/80 to-teal-500/80 text-white shadow-[0_0_12px_rgba(23,208,89,0.3)]'
+                      ? 'bg-gradient-to-r from-violet-500/80 to-purple-500/80 text-white shadow-[0_0_12px_rgba(139,92,246,0.3)]'
                       : 'bg-white/[0.04] text-[#92929D] hover:text-white hover:bg-white/[0.08]'
                   }`}
                 >

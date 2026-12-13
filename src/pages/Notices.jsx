@@ -5,13 +5,13 @@ import { useCampus } from '../context/useCampus';
 const PRIORITY_STYLES = {
   High: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
   Medium: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-  Low: 'bg-teal-500/15 text-blue-300 border-teal-500/30',
+  Low: 'bg-purple-500/15 text-blue-300 border-purple-500/30',
 };
 
 const URGENCY_BADGE = {
   Critical: 'bg-rose-500/20 text-rose-300 border-rose-500/35',
   High: 'bg-amber-500/20 text-amber-300 border-amber-500/35',
-  Medium: 'bg-teal-500/20 text-blue-300 border-teal-500/35',
+  Medium: 'bg-purple-500/20 text-blue-300 border-purple-500/35',
 };
 
 export default function Notices({ focusDeadlines = false }) {
@@ -66,7 +66,7 @@ export default function Notices({ focusDeadlines = false }) {
                   {dl.courseOrOrg}
                 </p>
               </div>
-              <p className="text-[11px] font-medium text-emerald-300 pt-1 border-t border-white/[0.06]">
+              <p className="text-[11px] font-medium text-violet-300 pt-1 border-t border-white/[0.06]">
                 {dl.dueDate} · {dl.timeLeft}
               </p>
             </div>
@@ -78,7 +78,7 @@ export default function Notices({ focusDeadlines = false }) {
       <section className="rounded-[20px] bg-[#15161C] border border-white/[0.08] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2">
-            <Megaphone className="w-4 h-4 text-teal-400" />
+            <Megaphone className="w-4 h-4 text-purple-400" />
             <h2 className="font-display text-sm sm:text-base font-semibold text-white">
               Official Announcements
             </h2>
@@ -92,7 +92,7 @@ export default function Notices({ focusDeadlines = false }) {
                 onClick={() => setPriorityFilter(p)}
                 className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                   priorityFilter === p
-                    ? 'bg-emerald-500 text-white'
+                    ? 'bg-violet-500 text-white'
                     : 'bg-white/[0.05] text-[#92929D] hover:text-white'
                 }`}
               >

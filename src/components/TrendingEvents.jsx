@@ -8,7 +8,7 @@ export default function TrendingEvents({ events, onSave, onRegister }) {
     <section className="rounded-[18px] bg-[#15161C]/70 border border-white/[0.08] p-4 sm:p-5">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <span className="w-7 h-7 rounded-full bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-emerald-300">
+          <span className="w-7 h-7 rounded-full bg-violet-500/15 border border-violet-400/25 flex items-center justify-center text-violet-300">
             <Flame className="w-4 h-4" />
           </span>
           <div>
@@ -23,7 +23,7 @@ export default function TrendingEvents({ events, onSave, onRegister }) {
 
         <Link
           to="/explore"
-          className="inline-flex items-center gap-1 text-xs font-medium text-emerald-300 hover:text-emerald-200"
+          className="inline-flex items-center gap-1 text-xs font-medium text-violet-300 hover:text-violet-200"
         >
           <span>View all</span>
           <ArrowUpRight className="w-3.5 h-3.5" />

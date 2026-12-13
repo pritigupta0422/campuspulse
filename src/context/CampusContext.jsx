@@ -106,11 +106,20 @@ export function CampusProvider({ children }) {
 
   const login = useCallback(
     async (email, password) => {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
+      let res;
+      try {
+        res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+      } catch {
+        throw new Error('Authentication server is unreachable. Start the backend with "npm run server".');
+      }
+      const isJson = res.headers.get('content-type')?.includes('application/json');
+      if (!isJson) {
+        throw new Error('Authentication API unavailable on static hosting. Run the backend server locally.');
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Sign in failed');
       localStorage.setItem(AUTH_TOKEN_KEY, data.token);
@@ -125,11 +134,20 @@ export function CampusProvider({ children }) {
 
   const registerAccount = useCallback(
     async (payload) => {
-      const res = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      let res;
+      try {
+        res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+      } catch {
+        throw new Error('Authentication server is unreachable. Start the backend with "npm run server".');
+      }
+      const isJson = res.headers.get('content-type')?.includes('application/json');
+      if (!isJson) {
+        throw new Error('Authentication API unavailable on static hosting. Run the backend server locally.');
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Registration failed');
       localStorage.setItem(AUTH_TOKEN_KEY, data.token);

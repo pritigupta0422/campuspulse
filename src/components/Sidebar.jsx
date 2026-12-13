@@ -187,13 +187,33 @@ export default function Sidebar({
           >
             <Bookmark className="w-4 h-4" />
           </NavLink>
-          <NavLink to="/profile" aria-label="Profile">
-            <img
-              src={profile?.avatar}
-              alt={profile?.name}
-              className="w-8 h-8 rounded-full object-cover border border-violet-400/50"
-            />
-          </NavLink>
+          {isAuthenticated ? (
+            <>
+              <NavLink to="/profile" aria-label="Profile">
+                <img
+                  src={profile?.avatar}
+                  alt={profile?.name}
+                  className="w-8 h-8 rounded-full object-cover border border-violet-400/50"
+                />
+              </NavLink>
+              <button
+                type="button"
+                onClick={onLogout}
+                aria-label="Sign Out"
+                className="w-8 h-8 rounded-full flex items-center justify-center bg-white/[0.04] border border-white/[0.08] text-[#92929D] hover:text-rose-300 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </>
+          ) : (
+            <NavLink
+              to="/login"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-500 text-white text-[11px] font-semibold"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Sign In</span>
+            </NavLink>
+          )}
         </div>
       </div>
 

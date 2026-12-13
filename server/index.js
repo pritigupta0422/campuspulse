@@ -492,8 +492,9 @@ app.post('/api/events/:id/register', requireAuth, (req, res) => {
   });
 
   saveDb();
+  const isSaved = db.savedEvents.some((s) => s.userId === userId && s.eventId === id);
   res.status(201).json({
-    event: { ...db.events[idx], registered: true },
+    event: { ...db.events[idx], registered: true, saved: isSaved },
     notifications: db.notifications,
   });
 });
@@ -532,8 +533,9 @@ app.delete('/api/events/:id/register', requireAuth, (req, res) => {
   });
 
   saveDb();
+  const isSaved = db.savedEvents.some((s) => s.userId === userId && s.eventId === id);
   res.json({
-    event: { ...db.events[idx], registered: false },
+    event: { ...db.events[idx], registered: false, saved: isSaved },
     notifications: db.notifications,
   });
 });
@@ -563,7 +565,10 @@ app.post('/api/events/:id/save', requireAuth, (req, res) => {
   }
 
   saveDb();
-  res.json({ event: { ...db.events[idx], saved: nextSaved } });
+  const isRegistered = db.registrations.some(
+    (r) => r.userId === userId && r.eventId === id && r.status === 'CONFIRMED'
+  );
+  res.json({ event: { ...db.events[idx], registered: isRegistered, saved: nextSaved } });
 });
 
 app.post('/api/events', requireOrganizer, (req, res) => {

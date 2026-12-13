@@ -41,6 +41,7 @@ export default function Sidebar({
   savedCount = 0,
   profile,
   isAuthenticated,
+  isAdmin = false,
   onLogout,
   theme = 'light',
   onToggleTheme,
@@ -76,7 +77,7 @@ export default function Sidebar({
             aria-label="Primary"
             className="flex flex-col gap-1.5 overflow-y-auto custom-scrollbar min-h-0 pr-0.5"
           >
-            {NAV_ITEMS.map((item) => {
+            {NAV_ITEMS.filter((item) => item.to !== '/admin' || isAdmin).map((item) => {
               const Icon = item.icon;
               const badge =
                 item.to === '/my-events' && registeredCount > 0

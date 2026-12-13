@@ -19,7 +19,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import Login from './pages/Login';
 
 function AppShell() {
-  const { visibleEvents: events, profile, isAuthenticated, logout, toast } = useCampus();
+  const { visibleEvents: events, profile, isAuthenticated, isAdmin, logout, toast } = useCampus();
   const prefersReducedMotion = Boolean(useReducedMotion());
   const location = useLocation();
 
@@ -89,6 +89,7 @@ function AppShell() {
           savedCount={savedCount}
           profile={profile}
           isAuthenticated={isAuthenticated}
+          isAdmin={isAdmin}
           onLogout={logout}
           theme={theme}
           onToggleTheme={handleToggleTheme}
@@ -115,7 +116,16 @@ function AppShell() {
                 <Route path="/events/:id" element={<EventDetails />} />
                 <Route path="/assistant" element={<Assistant />} />
                 <Route path="/organizer" element={<OrganizerStudio />} />
-                <Route path="/admin" element={<AdminDashboard />} />
+                <Route
+                  path="/admin"
+                  element={
+                    isAdmin ? (
+                      <AdminDashboard />
+                    ) : (
+                      <Navigate to={isAuthenticated ? '/' : '/login'} replace />
+                    )
+                  }
+                />
                 <Route path="/login" element={<Login />} />
                 <Route
                   path="/profile"

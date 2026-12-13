@@ -43,18 +43,16 @@ export default function RightSidebar({
     <aside className="flex flex-col gap-4">
       {/* A. NEXT EVENT */}
       {nextEvent && (
-        <div className="relative rounded-[20px] bg-[#15161C] border border-white/[0.08] p-4 overflow-hidden">
-          <div className="absolute -top-16 -right-16 w-40 h-40 rounded-full bg-violet-600/20 blur-3xl pointer-events-none" />
-
+        <div className="relative rounded-[20px] bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-[var(--shadow-card)] p-4 overflow-hidden">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#92929D]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               Next Event
             </span>
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${
                 nextEvent.registered
-                  ? 'bg-violet-500/15 text-violet-300 border border-violet-500/30'
-                  : 'bg-violet-500/15 text-violet-300 border border-violet-500/30'
+                  ? 'bg-[var(--status-success-bg)] text-[var(--status-success-text)] border border-[var(--status-success-border)]'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
               }`}
             >
               {nextEvent.registered ? (
@@ -69,7 +67,7 @@ export default function RightSidebar({
           </div>
 
           <Link to={`/events/${nextEvent.id}`} className="block group">
-            <div className="aspect-[16/10] w-full rounded-[14px] overflow-hidden border border-white/[0.08] bg-[#1D1E26]">
+            <div className="aspect-[16/10] w-full rounded-[14px] overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
               <img
                 src={nextEvent.image}
                 alt={nextEvent.title}
@@ -77,18 +75,18 @@ export default function RightSidebar({
               />
             </div>
 
-            <h3 className="font-display text-sm font-bold text-white mt-3 group-hover:text-violet-200 transition-colors line-clamp-1">
+            <h3 className="font-display text-sm font-bold text-[var(--text-primary)] mt-3 group-hover:text-[var(--accent-text)] transition-colors line-clamp-1">
               {nextEvent.title}
             </h3>
           </Link>
 
-          <div className="flex flex-col gap-1 mt-1.5 text-[11px] text-[#92929D]">
+          <div className="flex flex-col gap-1 mt-1.5 text-xs text-[var(--text-secondary)]">
             <span className="inline-flex items-center gap-1.5 truncate">
-              <Calendar className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+              <Calendar className="w-3.5 h-3.5 text-[var(--text-primary)] shrink-0" />
               {nextEvent.date}
             </span>
             <span className="inline-flex items-center gap-1.5 truncate">
-              <MapPin className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+              <MapPin className="w-3.5 h-3.5 text-[var(--text-primary)] shrink-0" />
               {nextEvent.location}
             </span>
           </div>
@@ -103,12 +101,12 @@ export default function RightSidebar({
             ].map((unit) => (
               <div
                 key={unit.label}
-                className="rounded-[10px] bg-[#08090D]/70 border border-white/[0.07] py-1.5 text-center"
+                className="rounded-[10px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] py-1.5 text-center"
               >
-                <p className="font-display text-sm font-bold text-white tabular-nums">
+                <p className="font-display text-sm font-bold text-[var(--text-primary)] tabular-nums">
                   {String(unit.val).padStart(2, '0')}
                 </p>
-                <p className="text-[9px] uppercase tracking-wider text-[#92929D]">
+                <p className="text-xs uppercase tracking-wider text-[var(--text-secondary)]">
                   {unit.label}
                 </p>
               </div>
@@ -118,50 +116,50 @@ export default function RightSidebar({
       )}
 
       {/* B. MY ACTIVITY */}
-      <div className="rounded-[18px] bg-[#15161C] border border-white/[0.08] p-4">
-        <h3 className="font-display text-xs font-semibold uppercase tracking-wider text-white mb-3">
+      <div className="rounded-[18px] bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-[var(--shadow-card)] p-4">
+        <h3 className="font-display text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)] mb-3">
           My Activity
         </h3>
         <div className="grid grid-cols-2 gap-2.5">
           <Link
             to="/my-events"
-            className="rounded-[12px] bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.06] p-2.5 transition-colors"
+            className="rounded-[12px] bg-[var(--bg-elevated)] hover:bg-[var(--bg-card-hover)] border border-[var(--border-subtle)] p-2.5 transition-colors"
           >
-            <Ticket className="w-4 h-4 text-violet-400 mb-1" />
-            <p className="font-display text-lg font-bold text-white tabular-nums">
+            <Ticket className="w-4 h-4 text-[var(--accent-primary)] mb-1" />
+            <p className="font-display text-lg font-bold text-[var(--text-primary)] tabular-nums">
               {registeredCount}
             </p>
-            <p className="text-[10px] text-[#92929D]">Registered</p>
+            <p className="text-xs text-[var(--text-secondary)]">Registered</p>
           </Link>
 
           <Link
             to="/saved"
-            className="rounded-[12px] bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.06] p-2.5 transition-colors"
+            className="rounded-[12px] bg-[var(--bg-elevated)] hover:bg-[var(--bg-card-hover)] border border-[var(--border-subtle)] p-2.5 transition-colors"
           >
-            <Bookmark className="w-4 h-4 text-purple-400 mb-1" />
-            <p className="font-display text-lg font-bold text-white tabular-nums">
+            <Bookmark className="w-4 h-4 text-[var(--text-primary)] mb-1" />
+            <p className="font-display text-lg font-bold text-[var(--text-primary)] tabular-nums">
               {savedCount}
             </p>
-            <p className="text-[10px] text-[#92929D]">Saved Events</p>
+            <p className="text-xs text-[var(--text-secondary)]">Saved Events</p>
           </Link>
 
           <Link
             to="/deadlines"
-            className="rounded-[12px] bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.06] p-2.5 transition-colors"
+            className="rounded-[12px] bg-[var(--bg-elevated)] hover:bg-[var(--bg-card-hover)] border border-[var(--border-subtle)] p-2.5 transition-colors"
           >
-            <Clock className="w-4 h-4 text-rose-400 mb-1" />
-            <p className="font-display text-lg font-bold text-white tabular-nums">
+            <Clock className="w-4 h-4 text-[var(--status-danger-text)] mb-1" />
+            <p className="font-display text-lg font-bold text-[var(--text-primary)] tabular-nums">
               {deadlines.length}
             </p>
-            <p className="text-[10px] text-[#92929D]">Deadlines</p>
+            <p className="text-xs text-[var(--text-secondary)]">Deadlines</p>
           </Link>
 
-          <div className="rounded-[12px] bg-white/[0.03] border border-white/[0.06] p-2.5">
-            <Bell className="w-4 h-4 text-amber-400 mb-1" />
-            <p className="font-display text-lg font-bold text-white tabular-nums">
+          <div className="rounded-[12px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] p-2.5">
+            <Bell className="w-4 h-4 text-[var(--status-warning-text)] mb-1" />
+            <p className="font-display text-lg font-bold text-[var(--text-primary)] tabular-nums">
               {unreadCount}
             </p>
-            <p className="text-[10px] text-[#92929D]">Unread Alerts</p>
+            <p className="text-xs text-[var(--text-secondary)]">Unread Alerts</p>
           </div>
         </div>
       </div>

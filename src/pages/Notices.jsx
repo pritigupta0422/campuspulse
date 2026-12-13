@@ -3,15 +3,15 @@ import { Megaphone, Clock } from 'lucide-react';
 import { useCampus } from '../context/useCampus';
 
 const PRIORITY_STYLES = {
-  High: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
-  Medium: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-  Low: 'bg-purple-500/15 text-blue-300 border-purple-500/30',
+  High: 'bg-[var(--status-danger-bg)] text-[var(--status-danger-text)] border-[var(--status-danger-border)]',
+  Medium: 'bg-[var(--status-warning-bg)] text-[var(--status-warning-text)] border-[var(--status-warning-border)]',
+  Low: 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-subtle)]',
 };
 
 const URGENCY_BADGE = {
-  Critical: 'bg-rose-500/20 text-rose-300 border-rose-500/35',
-  High: 'bg-amber-500/20 text-amber-300 border-amber-500/35',
-  Medium: 'bg-purple-500/20 text-blue-300 border-purple-500/35',
+  Critical: 'bg-[var(--status-danger-bg)] text-[var(--status-danger-text)] border-[var(--status-danger-border)]',
+  High: 'bg-[var(--status-warning-bg)] text-[var(--status-warning-text)] border-[var(--status-warning-border)]',
+  Medium: 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-subtle)]',
 };
 
 export default function Notices({ focusDeadlines = false }) {
@@ -25,19 +25,19 @@ export default function Notices({ focusDeadlines = false }) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
+        <h1 className="font-display text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
           {focusDeadlines ? 'Deadlines & Academic Notices' : 'Campus Notice Board'}
         </h1>
-        <p className="text-xs text-[#92929D] mt-0.5">
+        <p className="text-xs text-[var(--text-secondary)] mt-0.5">
           Official announcements, exam schedules, and upcoming submission deadlines
         </p>
       </div>
 
       {/* Deadlines Section */}
-      <section className="rounded-[20px] bg-[#15161C] border border-white/[0.08] p-5">
+      <section className="rounded-[20px] bg-[var(--bg-card)] border border-[var(--border-subtle)] p-5">
         <div className="flex items-center gap-2 mb-4">
-          <Clock className="w-4 h-4 text-rose-400" />
-          <h2 className="font-display text-sm sm:text-base font-semibold text-white">
+          <Clock className="w-4 h-4 text-[var(--status-danger-text)]" />
+          <h2 className="font-display text-sm sm:text-base font-semibold text-[var(--text-primary)]">
             Upcoming Deadlines
           </h2>
         </div>
@@ -46,12 +46,12 @@ export default function Notices({ focusDeadlines = false }) {
           {deadlines.map((dl) => (
             <div
               key={dl.id}
-              className="rounded-[14px] bg-white/[0.03] border border-white/[0.07] p-3.5 flex flex-col justify-between gap-2"
+              className="rounded-[14px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] p-3.5 flex flex-col justify-between gap-2"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] text-[#92929D]">{dl.type}</span>
+                <span className="text-xs text-[var(--text-secondary)]">{dl.type}</span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                  className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${
                     URGENCY_BADGE[dl.urgency] || URGENCY_BADGE.Medium
                   }`}
                 >
@@ -59,14 +59,14 @@ export default function Notices({ focusDeadlines = false }) {
                 </span>
               </div>
               <div>
-                <p className="text-[13px] font-semibold text-white leading-snug">
+                <p className="text-[13px] font-semibold text-[var(--text-primary)] leading-snug">
                   {dl.title}
                 </p>
-                <p className="text-[11px] text-[#92929D] mt-1">
+                <p className="text-xs text-[var(--text-secondary)] mt-1">
                   {dl.courseOrOrg}
                 </p>
               </div>
-              <p className="text-[11px] font-medium text-violet-300 pt-1 border-t border-white/[0.06]">
+              <p className="text-xs font-medium text-[var(--text-primary)] pt-1 border-t border-[var(--border-subtle)]">
                 {dl.dueDate} · {dl.timeLeft}
               </p>
             </div>
@@ -75,11 +75,11 @@ export default function Notices({ focusDeadlines = false }) {
       </section>
 
       {/* Notices Section */}
-      <section className="rounded-[20px] bg-[#15161C] border border-white/[0.08] p-5">
+      <section className="rounded-[20px] bg-[var(--bg-card)] border border-[var(--border-subtle)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2">
-            <Megaphone className="w-4 h-4 text-purple-400" />
-            <h2 className="font-display text-sm sm:text-base font-semibold text-white">
+            <Megaphone className="w-4 h-4 text-[var(--text-primary)]" />
+            <h2 className="font-display text-sm sm:text-base font-semibold text-[var(--text-primary)]">
               Official Announcements
             </h2>
           </div>
@@ -92,8 +92,8 @@ export default function Notices({ focusDeadlines = false }) {
                 onClick={() => setPriorityFilter(p)}
                 className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                   priorityFilter === p
-                    ? 'bg-violet-500 text-white'
-                    : 'bg-white/[0.05] text-[#92929D] hover:text-white'
+                    ? 'bg-[var(--accent-primary)] text-[var(--text-on-accent)]'
+                    : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--accent-text)]'
                 }`}
               >
                 {p}
@@ -106,29 +106,29 @@ export default function Notices({ focusDeadlines = false }) {
           {filteredNotices.map((notice) => (
             <div
               key={notice.id}
-              className="rounded-[16px] bg-white/[0.025] border border-white/[0.07] p-4"
+              className="rounded-[16px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] p-4"
             >
               <div className="flex items-center gap-2 mb-2">
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                  className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${
                     PRIORITY_STYLES[notice.priority] || PRIORITY_STYLES.Low
                   }`}
                 >
                   {notice.priority} Priority
                 </span>
-                <span className="text-[11px] text-[#92929D]">
+                <span className="text-xs text-[var(--text-secondary)]">
                   {notice.department}
                 </span>
-                <span className="text-[11px] text-white/30">·</span>
-                <span className="text-[11px] text-[#92929D]">
+                <span className="text-xs text-[var(--text-secondary)]">·</span>
+                <span className="text-xs text-[var(--text-secondary)]">
                   {notice.publishedDate}
                 </span>
               </div>
 
-              <h3 className="font-display text-sm font-semibold text-white">
+              <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
                 {notice.title}
               </h3>
-              <p className="text-xs text-[#B5B5C3] mt-1.5 leading-relaxed">
+              <p className="text-xs text-[var(--text-secondary)] mt-1.5 leading-relaxed">
                 {notice.fullText}
               </p>
             </div>

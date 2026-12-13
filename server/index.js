@@ -25,8 +25,12 @@ import {
 const app = express();
 const PORT = process.env.PORT || 3001;
 const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || 'KIIT-ADMIN-2026';
+const IS_LAMBDA = Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME);
 
-app.use(cors());
+app.set('trust proxy', 1);
+if (!IS_LAMBDA) {
+  app.use(cors());
+}
 app.use(express.json({ limit: '1mb' }));
 
 const aiLimiter = rateLimit({
@@ -99,6 +103,33 @@ function requireOrganizer(req, res, next) {
     });
   }
   next();
+}
+
+function isOrganizerOrAdmin(user) {
+  return Boolean(user && (user.role === 'admin' || user.role === 'organizer'));
+}
+
+function isUserRegisteredForEvent(db, userId, eventId) {
+  if (!userId) return false;
+  return db.registrations.some(
+    (r) => r.userId === userId && r.eventId === eventId && r.status === 'CONFIRMED'
+  );
+}
+
+function isEventVisible(event) {
+  if (!event) return false;
+  if (event.eventStatus === 'PUBLISHED') return true;
+  if (event.eventStatus === 'CANCELLED' && event.registered) return true;
+  return false;
+}
+
+function isEventVisibleForUser(db, event, userId) {
+  if (!event) return false;
+  if (event.eventStatus === 'PUBLISHED') return true;
+  if (event.eventStatus === 'CANCELLED' && isUserRegisteredForEvent(db, userId, event.id)) {
+    return true;
+  }
+  return false;
 }
 
 function hydrateEventsForUser(db, userId) {
@@ -322,19 +353,21 @@ app.get('/api/categories', (_req, res) => {
 app.get('/api/bootstrap', (req, res) => {
   const db = getDb();
   const userId = req.user?.id || null;
-  const hydrated = hydrateEventsForUser(db, userId);
+  const isAdmin = isOrganizerOrAdmin(req.user);
+  const hydratedAll = hydrateEventsForUser(db, userId);
+  const visibleHydrated = hydratedAll.filter((e) => isEventVisible(e));
 
   res.json({
-    events: hydrated,
+    events: isAdmin ? hydratedAll : visibleHydrated,
     categories: db.categories,
     notices: db.notices,
-    deadlines: deriveDeadlines(hydrated),
-    timeline: deriveTimeline(hydrated, userId, db.registrations),
+    deadlines: deriveDeadlines(visibleHydrated),
+    timeline: deriveTimeline(visibleHydrated, userId, db.registrations),
     notifications: db.notifications,
     user: req.user || null,
     recentlyViewedIds: db.recentlyViewedIds || [],
     syncLogs: db.syncLogs || [],
-    isAdmin: Boolean(req.user && (req.user.role === 'admin' || req.user.role === 'organizer')),
+    isAdmin,
     geminiConfigured: isGeminiConfigured(),
   });
 });
@@ -342,10 +375,11 @@ app.get('/api/bootstrap', (req, res) => {
 app.get('/api/events', (req, res) => {
   const db = getDb();
   const userId = req.user?.id || null;
+  const isAdmin = isOrganizerOrAdmin(req.user);
   const { q, category, venue, fee, regOpen, upcoming, from, to } = req.query;
 
-  let list = hydrateEventsForUser(db, userId).filter(
-    (e) => e.eventStatus !== 'ARCHIVED'
+  let list = hydrateEventsForUser(db, userId).filter((e) =>
+    isAdmin ? e.eventStatus !== 'ARCHIVED' : isEventVisible(e)
   );
 
   if (q) {
@@ -389,7 +423,8 @@ app.get('/api/events', (req, res) => {
 app.post('/api/events/:id/view', (req, res) => {
   const db = getDb();
   const { id } = req.params;
-  if (!db.events.some((e) => e.id === id)) {
+  const event = db.events.find((e) => e.id === id);
+  if (!event || (!isOrganizerOrAdmin(req.user) && !isEventVisibleForUser(db, event, req.user?.id || null))) {
     return res.status(404).json({ error: 'Event not found' });
   }
   const current = Array.isArray(db.recentlyViewedIds) ? db.recentlyViewedIds : [];
@@ -406,8 +441,14 @@ app.post('/api/events/:id/register', requireAuth, (req, res) => {
   if (idx === -1) {
     return res.status(404).json({ error: 'Event not found' });
   }
+  if (!isOrganizerOrAdmin(req.user) && !isEventVisibleForUser(db, db.events[idx], userId)) {
+    return res.status(404).json({ error: 'Event not found' });
+  }
 
   const event = db.events[idx];
+  if (!isOrganizerOrAdmin(req.user) && !isEventVisibleForUser(db, event, userId)) {
+    return res.status(404).json({ error: 'Event not found' });
+  }
   if (event.eventStatus === 'CANCELLED' || event.eventStatus === 'ARCHIVED') {
     return res.status(400).json({ error: 'This event is no longer accepting registrations.' });
   }
@@ -465,6 +506,9 @@ app.delete('/api/events/:id/register', requireAuth, (req, res) => {
   if (idx === -1) {
     return res.status(404).json({ error: 'Event not found' });
   }
+  if (!isOrganizerOrAdmin(req.user) && !isEventVisibleForUser(db, db.events[idx], userId)) {
+    return res.status(404).json({ error: 'Event not found' });
+  }
 
   const regIdx = db.registrations.findIndex(
     (r) => r.userId === userId && r.eventId === id && r.status === 'CONFIRMED'
@@ -500,6 +544,9 @@ app.post('/api/events/:id/save', requireAuth, (req, res) => {
   const { id } = req.params;
   const idx = db.events.findIndex((e) => e.id === id);
   if (idx === -1) {
+    return res.status(404).json({ error: 'Event not found' });
+  }
+  if (!isOrganizerOrAdmin(req.user) && !isEventVisibleForUser(db, db.events[idx], userId)) {
     return res.status(404).json({ error: 'Event not found' });
   }
 
@@ -610,6 +657,9 @@ app.put('/api/events/:id', requireOrganizer, async (req, res) => {
   const { id } = req.params;
   const idx = db.events.findIndex((e) => e.id === id);
   if (idx === -1) {
+    return res.status(404).json({ error: 'Event not found' });
+  }
+  if (!isOrganizerOrAdmin(req.user) && !isEventVisibleForUser(db, db.events[idx], userId)) {
     return res.status(404).json({ error: 'Event not found' });
   }
 
@@ -819,7 +869,7 @@ app.get('/api/admin/sync-logs', requireOrganizer, (_req, res) => {
   res.json({ syncLogs: db.syncLogs || [] });
 });
 
-app.post('/api/admin/sync', requireOrganizer, async (_req, res) => {
+app.post('/api/admin/sync', requireOrganizer, async (req, res) => {
   try {
     const log = await syncKiitEvents({ triggeredBy: 'admin_manual' });
     const db = getDb();
@@ -913,12 +963,15 @@ app.post('/api/ai/assistant', async (req, res) => {
       error: 'Please enter a valid question (1–500 characters).',
     });
   }
+  const visibleEvents = isOrganizerOrAdmin(req.user)
+    ? db.events
+    : db.events.filter((e) => isEventVisibleForUser(db, e, req.user?.id || null));
   try {
     const result = await askCampusAssistant({
       question,
-      events: db.events,
+      events: visibleEvents,
       notices: db.notices,
-      deadlines: deriveDeadlines(db.events),
+      deadlines: deriveDeadlines(visibleEvents),
       profile: req.user || db.users[0],
     });
     res.json(result);
@@ -935,8 +988,11 @@ app.post('/api/ai/discover', async (req, res) => {
       error: 'Please enter a valid discovery query (1–300 characters).',
     });
   }
+  const visibleEvents = isOrganizerOrAdmin(req.user)
+    ? db.events
+    : db.events.filter((e) => isEventVisibleForUser(db, e, req.user?.id || null));
   try {
-    const result = await discoverEventsNL({ query, events: db.events });
+    const result = await discoverEventsNL({ query, events: visibleEvents });
     res.json(result);
   } catch (err) {
     handleAiError(res, err);
@@ -945,9 +1001,13 @@ app.post('/api/ai/discover', async (req, res) => {
 
 app.get('/api/ai/recommendations', async (req, res) => {
   const db = getDb();
+  const hydrated = hydrateEventsForUser(db, req.user?.id || null);
+  const visibleHydrated = isOrganizerOrAdmin(req.user)
+    ? hydrated
+    : hydrated.filter((e) => isEventVisible(e));
   try {
     const result = await recommendEvents({
-      events: hydrateEventsForUser(db, req.user?.id || null),
+      events: visibleHydrated,
       profile: req.user || db.users[0],
     });
     res.json(result);
@@ -959,7 +1019,7 @@ app.get('/api/ai/recommendations', async (req, res) => {
 app.get('/api/ai/events/:id/summary', async (req, res) => {
   const db = getDb();
   const event = db.events.find((e) => e.id === req.params.id);
-  if (!event) {
+  if (!event || (!isOrganizerOrAdmin(req.user) && !isEventVisibleForUser(db, event, req.user?.id || null))) {
     return res.status(404).json({ error: 'Event not found' });
   }
   try {
@@ -973,9 +1033,10 @@ app.get('/api/ai/events/:id/summary', async (req, res) => {
 async function runSmartRemindersJob() {
   if (!isGeminiConfigured()) return [];
   const db = getDb();
+  const publishedEvents = db.events.filter((e) => e.eventStatus === 'PUBLISHED');
   const { reminders } = await generateSmartReminders({
-    events: db.events,
-    deadlines: deriveDeadlines(db.events),
+    events: publishedEvents,
+    deadlines: deriveDeadlines(publishedEvents),
     profile: db.users[0],
   });
   const created = [];
@@ -1025,28 +1086,32 @@ app.post('/api/ai/organizer/generate', requireOrganizer, async (req, res) => {
   }
 });
 
-setInterval(() => {
-  if (isGeminiConfigured()) {
-    runSmartRemindersJob().catch((err) =>
-      console.error('[Scheduled Reminder Job Error]', err?.message || err)
-    );
-  }
-}, 15 * 60 * 1000);
+if (!IS_LAMBDA) {
+  setInterval(() => {
+    if (isGeminiConfigured()) {
+      runSmartRemindersJob().catch((err) =>
+        console.error('[Scheduled Reminder Job Error]', err?.message || err)
+      );
+    }
+  }, 15 * 60 * 1000);
 
-setInterval(() => {
-  syncKiitEvents({ triggeredBy: 'scheduled_6h' }).catch((err) =>
-    console.error('[Scheduled KIIT Sync Error]', err?.message || err)
-  );
-}, 6 * 60 * 60 * 1000);
-
-app.listen(PORT, '127.0.0.1', () => {
-  console.log(
-    `CampusPulse API running on http://127.0.0.1:${PORT} (Gemini configured: ${isGeminiConfigured()})`
-  );
-  const db = getDb();
-  if (db.events.length === 0) {
-    syncKiitEvents({ triggeredBy: 'startup' }).catch((err) =>
-      console.error('[Startup KIIT Sync Error]', err?.message || err)
+  setInterval(() => {
+    syncKiitEvents({ triggeredBy: 'scheduled_6h' }).catch((err) =>
+      console.error('[Scheduled KIIT Sync Error]', err?.message || err)
     );
-  }
-});
+  }, 6 * 60 * 60 * 1000);
+
+  app.listen(PORT, '127.0.0.1', () => {
+    console.log(
+      `CampusPulse API running on http://127.0.0.1:${PORT} (Gemini configured: ${isGeminiConfigured()})`
+    );
+    const db = getDb();
+    if (db.events.length === 0) {
+      syncKiitEvents({ triggeredBy: 'startup' }).catch((err) =>
+        console.error('[Startup KIIT Sync Error]', err?.message || err)
+      );
+    }
+  });
+}
+
+export default app;

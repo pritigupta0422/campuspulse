@@ -14,7 +14,9 @@ dist-ssr
 .env
 .env.*
 !.env.example
-server/data/db.json
+server/data
+lambda-build
+lambda.zip
 
 # Editor directories and files
 .vscode/*

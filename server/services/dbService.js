@@ -5,7 +5,9 @@ import { CATEGORIES } from '../../src/data/events.js';
 import { hashPassword } from './authService.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const DATA_DIR = process.env.AWS_LAMBDA_FUNCTION_NAME
+  ? '/tmp/data'
+  : path.join(__dirname, '..', 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
 
 const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_PASSCODE || 'KIIT-ADMIN-2026';
@@ -47,6 +49,10 @@ function createInitialDb() {
 }
 
 let db = null;
+
+export function resetDbCache() {
+  db = null;
+}
 
 export function loadDb() {
   if (db) return db;

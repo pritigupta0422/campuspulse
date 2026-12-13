@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { apiUrl } from '../utils/api';
 import { Link } from 'react-router-dom';
 import {
   Sparkles,
@@ -21,7 +22,7 @@ const SUGGESTED_QUESTIONS = [
 ];
 
 export default function Assistant() {
-  const { events, geminiConfigured } = useCampus();
+  const { visibleEvents: events, geminiConfigured } = useCampus();
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -49,7 +50,7 @@ export default function Assistant() {
     setLoading(true);
 
     try {
-      const res = await fetch('/api/ai/assistant', {
+      const res = await fetch(apiUrl('/api/ai/assistant'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: q }),
@@ -80,14 +81,14 @@ export default function Assistant() {
     <div className="max-w-5xl flex flex-col gap-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-400/30 text-[11px] font-semibold text-violet-300 mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] mb-2">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Powered by Google Gemini</span>
           </div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
             AI Campus Assistant
           </h1>
-          <p className="text-xs text-[#92929D] mt-0.5">
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
             Ask natural questions about KIIT events, deadlines, venues, and notices
           </p>
         </div>
@@ -95,8 +96,8 @@ export default function Assistant() {
         <span
           className={`self-start px-3 py-1.5 rounded-full text-xs font-medium border ${
             geminiConfigured
-              ? 'bg-violet-500/15 border-violet-400/35 text-violet-300'
-              : 'bg-amber-500/15 border-amber-400/35 text-amber-300'
+              ? 'bg-[var(--bg-elevated)] border-[var(--border-hover)] text-[var(--text-primary)]'
+              : 'bg-[var(--status-warning-bg)] border-[var(--status-warning-border)] text-[var(--status-warning-text)]'
           }`}
         >
           {geminiConfigured ? 'Gemini API Connected' : 'API Key Needed on Backend'}
@@ -111,7 +112,7 @@ export default function Assistant() {
             type="button"
             onClick={() => sendQuestion(q)}
             disabled={loading}
-            className="px-3 py-1.5 rounded-full bg-[#15161C] hover:bg-violet-500/15 border border-white/[0.08] hover:border-violet-400/40 text-xs text-[#D0D0DC] hover:text-violet-200 transition-colors cursor-pointer disabled:opacity-50"
+            className="px-3 py-1.5 rounded-full bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-hover)] text-xs text-[var(--text-primary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-50"
           >
             {q}
           </button>
@@ -119,17 +120,19 @@ export default function Assistant() {
       </div>
 
       {error && (
-        <div className="rounded-[16px] bg-rose-500/10 border border-rose-500/30 p-3.5 flex items-start gap-2.5 text-xs text-rose-200">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+        <div className="rounded-[16px] bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] p-3.5 flex items-start gap-2.5 text-xs text-[var(--status-danger-text)]">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[var(--status-danger-text)]" />
           <div>
             <p className="font-semibold">AI Request Error</p>
-            <p className="text-rose-200/85 mt-0.5">{error}</p>
+            <p className="text-[var(--status-danger-text)] mt-0.5">{error}</p>
           </div>
         </div>
       )}
 
       {/* Chat Stream */}
-      <div className="rounded-[20px] bg-[#15161C] border border-white/[0.08] p-4 sm:p-5 flex flex-col gap-4 min-h-[380px] max-h-[540px] overflow-y-auto custom-scrollbar">
+      <div
+        className="rounded-[20px] bg-[var(--bg-card)] border border-[var(--border-subtle)] p-4 sm:p-5 flex flex-col gap-4 min-h-[380px] max-h-[540px] overflow-y-auto custom-scrollbar"
+      >
         {messages.map((msg) => {
           const refEvents = (msg.referencedEventIds || [])
             .map((id) => events.find((e) => e.id === id))
@@ -145,8 +148,8 @@ export default function Assistant() {
               <div
                 className={`max-w-[85%] rounded-[16px] px-4 py-3 text-xs sm:text-sm leading-relaxed ${
                   msg.role === 'user'
-                    ? 'bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-[#08090D] font-medium'
-                    : 'bg-white/[0.04] border border-white/[0.08] text-white'
+                    ? 'bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] font-medium'
+                    : 'bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)]'
                 }`}
               >
                 {msg.text}
@@ -159,24 +162,24 @@ export default function Assistant() {
                     <Link
                       key={ev.id}
                       to={`/events/${ev.id}`}
-                      className="rounded-[14px] bg-[#0E0F14] hover:bg-white/[0.05] border border-white/[0.08] p-3 flex items-center justify-between gap-3 transition-colors"
+                      className="rounded-[14px] bg-[var(--bg-elevated)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] p-3 flex items-center justify-between gap-3 transition-colors"
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-white truncate">
+                        <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
                           {ev.title}
                         </p>
-                        <div className="flex flex-wrap items-center gap-2.5 mt-1 text-[10px] text-[#92929D]">
+                        <div className="flex flex-wrap items-center gap-2.5 mt-1 text-xs text-[var(--text-secondary)]">
                           <span className="inline-flex items-center gap-1">
-                            <Calendar className="w-3 h-3 text-violet-400" />
+                            <Calendar className="w-3 h-3 text-[var(--text-primary)]" />
                             {ev.date}
                           </span>
                           <span className="inline-flex items-center gap-1 truncate">
-                            <MapPin className="w-3 h-3 text-purple-400" />
+                            <MapPin className="w-3 h-3 text-[var(--text-primary)]" />
                             {ev.location}
                           </span>
                         </div>
                       </div>
-                      <ArrowRight className="w-4 h-4 text-violet-400 shrink-0" />
+                      <ArrowRight className="w-4 h-4 text-[var(--text-primary)] shrink-0" />
                     </Link>
                   ))}
                 </div>
@@ -190,7 +193,7 @@ export default function Assistant() {
                       key={f}
                       type="button"
                       onClick={() => sendQuestion(f)}
-                      className="px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-violet-500/15 border border-white/[0.08] text-[11px] text-[#B8B8C6] hover:text-violet-200 cursor-pointer"
+                      className="px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                     >
                       {f}
                     </button>
@@ -202,7 +205,7 @@ export default function Assistant() {
         })}
 
         {loading && (
-          <div className="inline-flex items-center gap-2 text-xs text-violet-300 px-3 py-2 rounded-full bg-violet-500/10 border border-violet-500/20 self-start">
+          <div className="inline-flex items-center gap-2 text-xs text-[var(--text-primary)] px-3 py-2 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] self-start">
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
             <span>Querying CampusPulse database with Gemini...</span>
           </div>
@@ -222,12 +225,12 @@ export default function Assistant() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask about events, deadlines, coding contests, or venues..."
-          className="flex-1 px-4 py-3 rounded-full bg-[#15161C] border border-white/[0.1] text-xs sm:text-sm text-white placeholder-[#92929D] focus:outline-none focus:border-violet-400/60"
+          className="flex-1 px-4 py-3 rounded-full bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)] focus:outline-none focus:border-[var(--accent-primary)]"
         />
         <button
           type="submit"
           disabled={loading || !input.trim()}
-          className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-[#8B5CF6] to-purple-500 text-[#08090D] font-bold text-xs sm:text-sm disabled:opacity-50 cursor-pointer"
+          className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] font-bold text-xs sm:text-sm disabled:opacity-50 cursor-pointer"
         >
           <Send className="w-4 h-4" />
           <span className="hidden sm:inline">Ask Gemini</span>

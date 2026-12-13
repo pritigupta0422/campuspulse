@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { INITIAL_EVENTS } from '../src/data/events.js';
 import {
   INITIAL_NOTICES,

@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import crypto from 'crypto';
 import express from 'express';
 import cors from 'cors';
 import { rateLimit } from 'express-rate-limit';
@@ -18,6 +19,10 @@ import {
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || 'KIIT-ADMIN-2026';
+
+// Active admin/organizer session tokens
+const activeAdminTokens = new Set();
 
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
@@ -37,14 +42,24 @@ function getRequestUserId(req, db) {
   return String(req.headers['x-campus-user'] || db.profile?.id || '23051042');
 }
 
+function getBearerToken(req) {
+  const auth = req.headers.authorization || '';
+  if (auth.startsWith('Bearer ')) {
+    return auth.slice(7).trim();
+  }
+  return '';
+}
+
+function isAdminAuthenticated(req) {
+  const token = getBearerToken(req);
+  return Boolean(token && activeAdminTokens.has(token));
+}
+
 function requireOrganizer(req, res, next) {
-  const db = getDb();
-  const roleHeader = req.headers['x-campus-role'];
-  const effectiveRole = roleHeader || db.profile.role;
-  if (effectiveRole !== 'organizer' && effectiveRole !== 'admin') {
-    return res.status(403).json({
-      error: 'Administrator or Organizer permission required for this action.',
-      code: 'FORBIDDEN',
+  if (!isAdminAuthenticated(req)) {
+    return res.status(401).json({
+      error: 'Administrator authentication required. Please sign in with the Admin Passcode.',
+      code: 'UNAUTHORIZED',
     });
   }
   next();
@@ -66,9 +81,51 @@ function hydrateEventsForUser(db, userId) {
   }));
 }
 
+function deriveDeadlines(events) {
+  return events
+    .filter(
+      (e) =>
+        e.eventStatus === 'PUBLISHED' &&
+        e.registrationDeadline &&
+        e.registrationDeadline !== 'See official page'
+    )
+    .slice(0, 6)
+    .map((e) => ({
+      id: `dl-${e.id}`,
+      title: `${e.title} Registration`,
+      courseOrOrg: e.organizer,
+      dueDate: e.registrationDeadline,
+      timeLeft: e.date,
+      urgency: e.registered ? 'Medium' : 'High',
+      type: 'Registration',
+    }));
+}
+
+function deriveTimeline(events, userId, registrations) {
+  const regIds = new Set(
+    registrations
+      .filter((r) => r.userId === userId && r.status === 'CONFIRMED')
+      .map((r) => r.eventId)
+  );
+
+  return events
+    .filter((e) => e.eventStatus === 'PUBLISHED')
+    .slice(0, 8)
+    .map((e) => ({
+      id: `tl-${e.id}`,
+      time: `${e.date}${e.startTime ? ` · ${e.startTime}` : ''}`,
+      title: e.title,
+      subtitle: `${e.location}${regIds.has(e.id) ? ' · Registered' : ''}`,
+      type: regIds.has(e.id) ? 'event' : 'deadline',
+      badge: regIds.has(e.id) ? 'Registered' : e.category,
+    }));
+}
+
 function isRegistrationDeadlinePassed(event) {
   if (event.registrationOpen === false) return true;
-  if (!event.registrationDeadline) return false;
+  if (!event.registrationDeadline || event.registrationDeadline === 'See official page') {
+    return false;
+  }
   const cleaned = event.registrationDeadline.replace('·', '');
   const parsed = Date.parse(cleaned);
   if (!Number.isNaN(parsed) && parsed < Date.now()) {
@@ -91,6 +148,32 @@ function handleAiError(res, err) {
   });
 }
 
+// ========================
+// AUTHENTICATION ENDPOINTS
+// ========================
+app.post('/api/auth/login', (req, res) => {
+  const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode.trim() : '';
+  if (!passcode || passcode !== ADMIN_PASSCODE) {
+    return res.status(401).json({ error: 'Invalid administrator passcode.' });
+  }
+  const token = crypto.randomBytes(24).toString('hex');
+  activeAdminTokens.add(token);
+  res.json({ token, role: 'admin' });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  const token = getBearerToken(req);
+  if (token) activeAdminTokens.delete(token);
+  res.json({ ok: true });
+});
+
+app.get('/api/auth/session', (req, res) => {
+  res.json({ isAdmin: isAdminAuthenticated(req) });
+});
+
+// ========================
+// CORE & DISCOVERY ENDPOINTS
+// ========================
 app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
@@ -111,21 +194,23 @@ app.get('/api/categories', (_req, res) => {
 app.get('/api/bootstrap', (req, res) => {
   const db = getDb();
   const userId = getRequestUserId(req, db);
+  const hydrated = hydrateEventsForUser(db, userId);
+
   res.json({
-    events: hydrateEventsForUser(db, userId),
+    events: hydrated,
     categories: db.categories,
     notices: db.notices,
-    deadlines: db.deadlines,
-    timeline: db.timeline,
+    deadlines: deriveDeadlines(hydrated),
+    timeline: deriveTimeline(hydrated, userId, db.registrations),
     notifications: db.notifications,
     profile: db.profile,
     recentlyViewedIds: db.recentlyViewedIds || [],
     syncLogs: db.syncLogs || [],
+    isAdmin: isAdminAuthenticated(req),
     geminiConfigured: isGeminiConfigured(),
   });
 });
 
-// Database-backed event search & filtering
 app.get('/api/events', (req, res) => {
   const db = getDb();
   const userId = getRequestUserId(req, db);
@@ -173,7 +258,6 @@ app.get('/api/events', (req, res) => {
   res.json(list);
 });
 
-// Track recently viewed events
 app.post('/api/events/:id/view', (req, res) => {
   const db = getDb();
   const { id } = req.params;
@@ -186,7 +270,6 @@ app.post('/api/events/:id/view', (req, res) => {
   res.json({ recentlyViewedIds: db.recentlyViewedIds });
 });
 
-// Register for an event (enforces unique user-event constraint & deadline check)
 app.post('/api/events/:id/register', (req, res) => {
   const db = getDb();
   const userId = getRequestUserId(req, db);
@@ -246,7 +329,6 @@ app.post('/api/events/:id/register', (req, res) => {
   });
 });
 
-// Cancel registration where permitted
 app.delete('/api/events/:id/register', (req, res) => {
   const db = getDb();
   const userId = getRequestUserId(req, db);
@@ -285,7 +367,6 @@ app.delete('/api/events/:id/register', (req, res) => {
   });
 });
 
-// Save / unsave event (unique per userId + eventId)
 app.post('/api/events/:id/save', (req, res) => {
   const db = getDb();
   const userId = getRequestUserId(req, db);
@@ -312,7 +393,6 @@ app.post('/api/events/:id/save', (req, res) => {
   res.json({ event: db.events[idx] });
 });
 
-// Create & publish new event (Organizer/Admin only) + notify interested students
 app.post('/api/events', requireOrganizer, (req, res) => {
   const db = getDb();
   const {
@@ -385,7 +465,7 @@ app.post('/api/events', requireOrganizer, (req, res) => {
     trending: true,
     registered: false,
     saved: false,
-    tags: ['Organizer Published'],
+    tags: ['Official'],
   };
 
   db.events.unshift(newEvent);
@@ -395,7 +475,7 @@ app.post('/api/events', requireOrganizer, (req, res) => {
     title: matchesInterest
       ? `Recommended New Event: ${newEvent.title}`
       : `New Event Published: ${newEvent.title}`,
-    message: `${newEvent.date} at ${newEvent.location} · Matches your ${newEvent.category} interest`,
+    message: `${newEvent.date} at ${newEvent.location} · Category: ${newEvent.category}`,
     type: 'announcement',
     dedupKey: `new-evt-${newEvent.id}`,
   });
@@ -404,7 +484,6 @@ app.post('/api/events', requireOrganizer, (req, res) => {
   res.status(201).json({ event: newEvent, notifications: db.notifications });
 });
 
-// Update event & detect changes for registered students (Organizer/Admin only)
 app.put('/api/events/:id', requireOrganizer, async (req, res) => {
   const db = getDb();
   const { id } = req.params;
@@ -489,7 +568,6 @@ app.put('/api/events/:id', requireOrganizer, async (req, res) => {
   res.json({ event: after, changes, notification: changeNotification, notifications: db.notifications });
 });
 
-// Delete or archive/cancel event (Admin/Organizer only)
 app.delete('/api/admin/events/:id', requireOrganizer, (req, res) => {
   const db = getDb();
   const { id } = req.params;
@@ -516,7 +594,30 @@ app.delete('/api/admin/events/:id', requireOrganizer, (req, res) => {
   res.json({ deletedId: id, mode, events: db.events, notifications: db.notifications });
 });
 
-// Manage categories (Admin/Organizer only)
+app.post('/api/admin/notices', requireOrganizer, (req, res) => {
+  const db = getDb();
+  const { title, department, priority, summary } = req.body || {};
+  if (!title || !summary) {
+    return res.status(400).json({ error: 'Notice title and summary are required.' });
+  }
+  const notice = {
+    id: `not-${Date.now()}`,
+    title: String(title).trim(),
+    department: String(department || 'KIIT Administration').trim(),
+    publishedDate: new Date().toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    }),
+    priority: ['High', 'Medium', 'Low'].includes(priority) ? priority : 'Medium',
+    summary: String(summary).trim(),
+    fullText: String(summary).trim(),
+  };
+  db.notices.unshift(notice);
+  saveDb();
+  res.status(201).json({ notice, notices: db.notices });
+});
+
 app.post('/api/admin/categories', requireOrganizer, (req, res) => {
   const db = getDb();
   const { title, subtitle } = req.body || {};
@@ -573,7 +674,6 @@ app.put('/api/profile', (req, res) => {
     'interests',
     'emailNotifications',
     'pushDeadlines',
-    'role',
     'department',
     'year',
   ];
@@ -695,7 +795,7 @@ app.post('/api/ai/assistant', async (req, res) => {
       question,
       events: db.events,
       notices: db.notices,
-      deadlines: db.deadlines,
+      deadlines: deriveDeadlines(db.events),
       profile: db.profile,
     });
     res.json(result);
@@ -749,7 +849,7 @@ async function runSmartRemindersJob() {
   const db = getDb();
   const { reminders } = await generateSmartReminders({
     events: db.events,
-    deadlines: db.deadlines,
+    deadlines: deriveDeadlines(db.events),
     profile: db.profile,
   });
   const created = [];
@@ -817,4 +917,10 @@ app.listen(PORT, '127.0.0.1', () => {
   console.log(
     `CampusPulse API running on http://127.0.0.1:${PORT} (Gemini configured: ${isGeminiConfigured()})`
   );
+  const db = getDb();
+  if (db.events.length === 0) {
+    syncKiitEvents({ triggeredBy: 'startup' }).catch((err) =>
+      console.error('[Startup KIIT Sync Error]', err?.message || err)
+    );
+  }
 });

@@ -14,14 +14,17 @@ import {
   Trash2,
   Archive,
   Plus,
+  Lock,
+  LogOut,
 } from 'lucide-react';
 import { useCampus } from '../context/useCampus';
 import { FEE_STATUS } from '../data/events';
 
 export default function AdminDashboard() {
   const {
-    profile,
-    updateProfile,
+    isAdmin,
+    loginAdmin,
+    logoutAdmin,
     events,
     categories,
     syncLogs,
@@ -33,6 +36,8 @@ export default function AdminDashboard() {
     deleteCategory,
   } = useCampus();
 
+  const [passcode, setPasscode] = useState('');
+  const [authError, setAuthError] = useState(null);
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState(null);
   const [lastSyncLog, setLastSyncLog] = useState(null);
@@ -46,7 +51,16 @@ export default function AdminDashboard() {
   const [newCatTitle, setNewCatTitle] = useState('');
   const [newCatSub, setNewCatSub] = useState('');
 
-  const isAdmin = profile.role === 'organizer' || profile.role === 'admin';
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setAuthError(null);
+    try {
+      await loginAdmin(passcode);
+      setPasscode('');
+    } catch (err) {
+      setAuthError(err.message);
+    }
+  };
 
   const handleSync = async () => {
     setSyncError(null);
@@ -119,20 +133,21 @@ export default function AdminDashboard() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() =>
-              updateProfile({ role: isAdmin ? 'student' : 'admin' })
-            }
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border cursor-pointer ${
-              isAdmin
-                ? 'bg-violet-500/20 border-violet-400/40 text-violet-200'
-                : 'bg-white/[0.05] border-white/[0.1] text-[#D0D0DC]'
-            }`}
-          >
-            <ShieldCheck className="w-4 h-4" />
-            <span>Role: {isAdmin ? 'Admin / Organizer' : 'Student (Enable Admin)'}</span>
-          </button>
+          {isAdmin ? (
+            <button
+              type="button"
+              onClick={logoutAdmin}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border bg-violet-500/20 border-violet-400/40 text-violet-200 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Admin Signed In · Sign Out</span>
+            </button>
+          ) : (
+            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border bg-white/[0.05] border-white/[0.1] text-[#92929D]">
+              <Lock className="w-3.5 h-3.5" />
+              <span>Authentication Required</span>
+            </span>
+          )}
 
           <Link
             to="/organizer"
@@ -157,6 +172,43 @@ export default function AdminDashboard() {
           </button>
         </div>
       </div>
+
+      {!isAdmin && (
+        <form
+          onSubmit={handleLogin}
+          className="rounded-[20px] bg-[#15161C] border border-violet-400/35 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-3">
+            <ShieldCheck className="w-5 h-5 text-violet-400 shrink-0" />
+            <div>
+              <p className="text-sm font-semibold text-white">
+                Administrator Sign-In
+              </p>
+              <p className="text-xs text-[#92929D]">
+                Enter the server-configured Admin Passcode to unlock sync, editing, and verification controls.
+              </p>
+              {authError && <p className="text-xs text-rose-300 mt-1">{authError}</p>}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <input
+              type="password"
+              required
+              value={passcode}
+              onChange={(e) => setPasscode(e.target.value)}
+              placeholder="Admin passcode"
+              className="px-3.5 py-2 rounded-full bg-[#08090D] border border-white/[0.12] text-xs text-white"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-full bg-violet-500 text-white text-xs font-semibold cursor-pointer shrink-0"
+            >
+              Sign In
+            </button>
+          </div>
+        </form>
+      )}
 
       {syncError && (
         <div className="rounded-[16px] bg-rose-500/10 border border-rose-500/35 p-4 flex items-start gap-3 text-xs text-rose-200">

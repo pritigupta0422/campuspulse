@@ -8,16 +8,19 @@ import {
   INITIAL_NOTIFICATIONS,
 } from '../data/notices';
 
+const ADMIN_TOKEN_KEY = 'campuspulse_admin_token';
+
 const DEFAULT_PROFILE = {
-  name: 'Aarav Sharma',
-  email: '23051042@kiit.ac.in',
-  studentId: 'Roll: 23051042',
+  id: '23051042',
+  name: 'KIIT Student',
+  email: 'student@kiit.ac.in',
+  studentId: 'KIIT ID',
   department: 'School of Computer Engineering (KIIT)',
-  year: 'B.Tech CSE · 3rd Year',
+  year: 'B.Tech · 3rd Year',
   role: 'student',
   avatar:
     'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
-  interests: ['Technology', 'Workshops', 'Entrepreneurship', 'Music and Entertainment'],
+  interests: ['Technology', 'Workshops', 'Entrepreneurship', 'Cultural'],
   emailNotifications: true,
   pushDeadlines: true,
 };
@@ -30,9 +33,14 @@ export function CampusProvider({ children }) {
   const [timeline, setTimeline] = useState(INITIAL_TIMELINE);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
   const [profile, setProfile] = useState(DEFAULT_PROFILE);
-  const [recentlyViewedIds, setRecentlyViewedIds] = useState(['evt-1']);
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState([]);
   const [syncLogs, setSyncLogs] = useState([]);
   const [geminiConfigured, setGeminiConfigured] = useState(false);
+
+  const [adminToken, setAdminToken] = useState(() =>
+    localStorage.getItem(ADMIN_TOKEN_KEY) || ''
+  );
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -51,7 +59,8 @@ export function CampusProvider({ children }) {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/bootstrap')
+    const headers = adminToken ? { Authorization: `Bearer ${adminToken}` } : {};
+    fetch('/api/bootstrap', { headers })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !data) return;
@@ -64,15 +73,47 @@ export function CampusProvider({ children }) {
         if (data.profile) setProfile(data.profile);
         if (Array.isArray(data.recentlyViewedIds)) setRecentlyViewedIds(data.recentlyViewedIds);
         if (Array.isArray(data.syncLogs)) setSyncLogs(data.syncLogs);
+        setIsAdmin(Boolean(data.isAdmin));
         setGeminiConfigured(Boolean(data.geminiConfigured));
       })
       .catch(() => {
-        // Fallback silently to seeded local state
+        // Static fallback when backend is not running
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [adminToken]);
+
+  const loginAdmin = useCallback(
+    async (passcode) => {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passcode }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Authentication failed');
+      localStorage.setItem(ADMIN_TOKEN_KEY, data.token);
+      setAdminToken(data.token);
+      setIsAdmin(true);
+      showToast('Signed in as CampusPulse Administrator');
+      return true;
+    },
+    [showToast]
+  );
+
+  const logoutAdmin = useCallback(async () => {
+    if (adminToken) {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      }).catch(() => {});
+    }
+    localStorage.removeItem(ADMIN_TOKEN_KEY);
+    setAdminToken('');
+    setIsAdmin(false);
+    showToast('Signed out of Administrator session');
+  }, [adminToken, showToast]);
 
   const toggleRegister = useCallback(
     async (eventId) => {
@@ -126,7 +167,7 @@ export function CampusProvider({ children }) {
       try {
         await fetch(`/api/events/${eventId}/save`, { method: 'POST' });
       } catch {
-        // Local state preserved
+        // preserved
       }
     },
     [events, showToast]
@@ -188,24 +229,18 @@ export function CampusProvider({ children }) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-campus-role': profile.role || 'student',
+          Authorization: `Bearer ${adminToken}`,
         },
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to publish event');
-      }
-      if (data.event) {
-        setEvents((prev) => [data.event, ...prev]);
-      }
-      if (Array.isArray(data.notifications)) {
-        setNotifications(data.notifications);
-      }
+      if (!res.ok) throw new Error(data.error || 'Failed to publish event');
+      if (data.event) setEvents((prev) => [data.event, ...prev]);
+      if (Array.isArray(data.notifications)) setNotifications(data.notifications);
       showToast(`Published: ${data.event.title}`);
       return data.event;
     },
-    [profile.role, showToast]
+    [adminToken, showToast]
   );
 
   const updateOrganizerEvent = useCallback(
@@ -214,30 +249,22 @@ export function CampusProvider({ children }) {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'x-campus-role': profile.role || 'student',
+          Authorization: `Bearer ${adminToken}`,
         },
         body: JSON.stringify(updates),
       });
       const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to update event');
-      }
+      if (!res.ok) throw new Error(data.error || 'Failed to update event');
       if (data.event) {
-        setEvents((prev) =>
-          prev.map((e) => (e.id === eventId ? data.event : e))
-        );
+        setEvents((prev) => prev.map((e) => (e.id === eventId ? data.event : e)));
       }
-      if (Array.isArray(data.notifications)) {
-        setNotifications(data.notifications);
-      }
+      if (Array.isArray(data.notifications)) setNotifications(data.notifications);
       showToast(
-        data.notification
-          ? 'Event updated & registered students notified'
-          : 'Event updated'
+        data.notification ? 'Event updated & registered students notified' : 'Event updated'
       );
       return data;
     },
-    [profile.role, showToast]
+    [adminToken, showToast]
   );
 
   const recordEventView = useCallback(async (eventId) => {
@@ -252,7 +279,7 @@ export function CampusProvider({ children }) {
   const syncKiitOfficialEvents = useCallback(async () => {
     const res = await fetch('/api/admin/sync', {
       method: 'POST',
-      headers: { 'x-campus-role': profile.role || 'student' },
+      headers: { Authorization: `Bearer ${adminToken}` },
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Sync failed');
@@ -260,7 +287,7 @@ export function CampusProvider({ children }) {
     if (Array.isArray(data.syncLogs)) setSyncLogs(data.syncLogs);
     if (Array.isArray(data.notifications)) setNotifications(data.notifications);
     return data.log;
-  }, [profile.role]);
+  }, [adminToken]);
 
   const adminEventAction = useCallback(
     async (eventId, action, body = null) => {
@@ -269,7 +296,7 @@ export function CampusProvider({ children }) {
         method,
         headers: {
           'Content-Type': 'application/json',
-          'x-campus-role': profile.role || 'student',
+          Authorization: `Bearer ${adminToken}`,
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
@@ -281,14 +308,14 @@ export function CampusProvider({ children }) {
       showToast(`Updated event (${action})`);
       return data.event;
     },
-    [profile.role, showToast]
+    [adminToken, showToast]
   );
 
   const archiveOrDeleteEvent = useCallback(
     async (eventId, mode = 'archive') => {
       const res = await fetch(`/api/admin/events/${eventId}?mode=${mode}`, {
         method: 'DELETE',
-        headers: { 'x-campus-role': profile.role || 'student' },
+        headers: { Authorization: `Bearer ${adminToken}` },
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to delete/archive event');
@@ -296,7 +323,7 @@ export function CampusProvider({ children }) {
       if (Array.isArray(data.notifications)) setNotifications(data.notifications);
       showToast(mode === 'hard' ? 'Event deleted permanently' : 'Event cancelled & archived');
     },
-    [profile.role, showToast]
+    [adminToken, showToast]
   );
 
   const createCategory = useCallback(
@@ -305,7 +332,7 @@ export function CampusProvider({ children }) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-campus-role': profile.role || 'student',
+          Authorization: `Bearer ${adminToken}`,
         },
         body: JSON.stringify({ title, subtitle }),
       });
@@ -314,7 +341,7 @@ export function CampusProvider({ children }) {
       if (Array.isArray(data.categories)) setCategories(data.categories);
       showToast(`Added category: ${title}`);
     },
-    [profile.role, showToast]
+    [adminToken, showToast]
   );
 
   const deleteCategory = useCallback(
@@ -323,7 +350,7 @@ export function CampusProvider({ children }) {
         `/api/admin/categories/${encodeURIComponent(categoryId)}`,
         {
           method: 'DELETE',
-          headers: { 'x-campus-role': profile.role || 'student' },
+          headers: { Authorization: `Bearer ${adminToken}` },
         }
       );
       const data = await res.json();
@@ -331,7 +358,26 @@ export function CampusProvider({ children }) {
       if (Array.isArray(data.categories)) setCategories(data.categories);
       showToast(`Removed category: ${categoryId}`);
     },
-    [profile.role, showToast]
+    [adminToken, showToast]
+  );
+
+  const publishNotice = useCallback(
+    async (payload) => {
+      const res = await fetch('/api/admin/notices', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to publish notice');
+      if (Array.isArray(data.notices)) setNotices(data.notices);
+      showToast('Official notice published');
+      return data.notice;
+    },
+    [adminToken, showToast]
   );
 
   const value = {
@@ -345,6 +391,10 @@ export function CampusProvider({ children }) {
     recentlyViewedIds,
     syncLogs,
     geminiConfigured,
+    adminToken,
+    isAdmin,
+    loginAdmin,
+    logoutAdmin,
     searchQuery,
     setSearchQuery,
     selectedCategory,
@@ -363,6 +413,7 @@ export function CampusProvider({ children }) {
     archiveOrDeleteEvent,
     createCategory,
     deleteCategory,
+    publishNotice,
     toast,
   };
 

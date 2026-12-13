@@ -6,20 +6,23 @@ import {
   Edit3,
   Loader2,
   AlertCircle,
+  Lock,
 } from 'lucide-react';
 import { useCampus } from '../context/useCampus';
 import { CATEGORIES } from '../data/events';
 
 export default function OrganizerStudio() {
   const {
-    profile,
-    updateProfile,
+    isAdmin,
+    adminToken,
+    loginAdmin,
     events,
     publishOrganizerEvent,
     updateOrganizerEvent,
   } = useCampus();
 
-  const isOrganizer = profile.role === 'organizer' || profile.role === 'admin';
+  const isOrganizer = isAdmin;
+  const [passcode, setPasscode] = useState('');
 
   // Generator state
   const [form, setForm] = useState({
@@ -64,7 +67,7 @@ export default function OrganizerStudio() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-campus-role': profile.role || 'student',
+          Authorization: `Bearer ${adminToken}`,
         },
         body: JSON.stringify(form),
       });
@@ -125,37 +128,53 @@ export default function OrganizerStudio() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() =>
-            updateProfile({ role: isOrganizer ? 'student' : 'organizer' })
-          }
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+        <span
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border ${
             isOrganizer
               ? 'bg-violet-500/20 border-violet-400/40 text-violet-200'
-              : 'bg-white/[0.05] border-white/[0.1] text-[#D0D0DC] hover:text-white'
+              : 'bg-white/[0.05] border-white/[0.1] text-[#92929D]'
           }`}
         >
           <ShieldCheck className="w-4 h-4" />
-          <span>
-            Role: {isOrganizer ? 'Organizer (Authorized)' : 'Student (Switch to Organizer)'}
-          </span>
-        </button>
+          <span>{isOrganizer ? 'Organizer Authenticated' : 'Sign In Required'}</span>
+        </span>
       </div>
 
       {!isOrganizer && (
-        <div className="rounded-[18px] bg-amber-500/10 border border-amber-400/30 p-4 text-xs text-amber-200 flex items-center justify-between gap-3">
-          <span>
-            Organizer permissions are required to generate or modify official campus events.
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setGenError(null);
+            try {
+              await loginAdmin(passcode);
+              setPasscode('');
+            } catch (err) {
+              setGenError(err.message);
+            }
+          }}
+          className="rounded-[18px] bg-[#15161C] border border-violet-400/35 p-4 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <span className="inline-flex items-center gap-2 text-[#D0D0DC]">
+            <Lock className="w-4 h-4 text-violet-400" />
+            Organizer authentication is required to generate drafts or modify official campus events.
           </span>
-          <button
-            type="button"
-            onClick={() => updateProfile({ role: 'organizer' })}
-            className="px-3.5 py-1.5 rounded-full bg-amber-400 text-[#08090D] font-bold shrink-0 cursor-pointer"
-          >
-            Enable Organizer Mode
-          </button>
-        </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="password"
+              required
+              value={passcode}
+              onChange={(e) => setPasscode(e.target.value)}
+              placeholder="Admin / Organizer passcode"
+              className="px-3.5 py-1.5 rounded-full bg-[#08090D] border border-white/[0.12] text-white"
+            />
+            <button
+              type="submit"
+              className="px-4 py-1.5 rounded-full bg-violet-500 text-white font-semibold shrink-0 cursor-pointer"
+            >
+              Sign In
+            </button>
+          </div>
+        </form>
       )}
 
       {genError && (

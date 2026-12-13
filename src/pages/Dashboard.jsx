@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { apiUrl } from '../utils/api';
 import { Link } from 'react-router-dom';
 import { Search, X, CalendarDays, Sparkles, Loader2 } from 'lucide-react';
 import { useCampus } from '../context/useCampus';
@@ -37,7 +38,7 @@ export default function Dashboard() {
     setRecsError(null);
     setRecsLoading(true);
     try {
-      const res = await fetch('/api/ai/recommendations');
+      const res = await fetch(apiUrl('/api/ai/recommendations'));
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to load recommendations');
       setRecs(data.recommendations || []);

@@ -25,8 +25,12 @@ import {
 const app = express();
 const PORT = process.env.PORT || 3001;
 const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || 'KIIT-ADMIN-2026';
+const IS_LAMBDA = Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME);
 
-app.use(cors());
+app.set('trust proxy', 1);
+if (!IS_LAMBDA) {
+  app.use(cors());
+}
 app.use(express.json({ limit: '1mb' }));
 
 const aiLimiter = rateLimit({
@@ -819,7 +823,7 @@ app.get('/api/admin/sync-logs', requireOrganizer, (_req, res) => {
   res.json({ syncLogs: db.syncLogs || [] });
 });
 
-app.post('/api/admin/sync', requireOrganizer, async (_req, res) => {
+app.post('/api/admin/sync', requireOrganizer, async (req, res) => {
   try {
     const log = await syncKiitEvents({ triggeredBy: 'admin_manual' });
     const db = getDb();
@@ -1025,28 +1029,32 @@ app.post('/api/ai/organizer/generate', requireOrganizer, async (req, res) => {
   }
 });
 
-setInterval(() => {
-  if (isGeminiConfigured()) {
-    runSmartRemindersJob().catch((err) =>
-      console.error('[Scheduled Reminder Job Error]', err?.message || err)
-    );
-  }
-}, 15 * 60 * 1000);
+if (!IS_LAMBDA) {
+  setInterval(() => {
+    if (isGeminiConfigured()) {
+      runSmartRemindersJob().catch((err) =>
+        console.error('[Scheduled Reminder Job Error]', err?.message || err)
+      );
+    }
+  }, 15 * 60 * 1000);
 
-setInterval(() => {
-  syncKiitEvents({ triggeredBy: 'scheduled_6h' }).catch((err) =>
-    console.error('[Scheduled KIIT Sync Error]', err?.message || err)
-  );
-}, 6 * 60 * 60 * 1000);
-
-app.listen(PORT, '127.0.0.1', () => {
-  console.log(
-    `CampusPulse API running on http://127.0.0.1:${PORT} (Gemini configured: ${isGeminiConfigured()})`
-  );
-  const db = getDb();
-  if (db.events.length === 0) {
-    syncKiitEvents({ triggeredBy: 'startup' }).catch((err) =>
-      console.error('[Startup KIIT Sync Error]', err?.message || err)
+  setInterval(() => {
+    syncKiitEvents({ triggeredBy: 'scheduled_6h' }).catch((err) =>
+      console.error('[Scheduled KIIT Sync Error]', err?.message || err)
     );
-  }
-});
+  }, 6 * 60 * 60 * 1000);
+
+  app.listen(PORT, '127.0.0.1', () => {
+    console.log(
+      `CampusPulse API running on http://127.0.0.1:${PORT} (Gemini configured: ${isGeminiConfigured()})`
+    );
+    const db = getDb();
+    if (db.events.length === 0) {
+      syncKiitEvents({ triggeredBy: 'startup' }).catch((err) =>
+        console.error('[Startup KIIT Sync Error]', err?.message || err)
+      );
+    }
+  });
+}
+
+export default app;

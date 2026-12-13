@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { apiUrl } from '../utils/api';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -40,7 +41,7 @@ export default function EventDetails() {
     setSumError(null);
     setSumLoading(true);
     try {
-      const res = await fetch(`/api/ai/events/${event.id}/summary`);
+      const res = await fetch(apiUrl(`/api/ai/events/${event.id}/summary`));
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to summarize event');
       setAiSummary(data);

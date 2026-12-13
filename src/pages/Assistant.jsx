@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { apiUrl } from '../utils/api';
 import { Link } from 'react-router-dom';
 import {
   Sparkles,
@@ -49,7 +50,7 @@ export default function Assistant() {
     setLoading(true);
 
     try {
-      const res = await fetch('/api/ai/assistant', {
+      const res = await fetch(apiUrl('/api/ai/assistant'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: q }),

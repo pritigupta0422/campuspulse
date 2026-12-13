@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { apiUrl } from '../utils/api';
 import { CampusContext } from './useCampus';
 import { INITIAL_EVENTS, CATEGORIES } from '../data/events';
 import {
@@ -79,7 +80,7 @@ export function CampusProvider({ children }) {
       const tok = tokenOverride !== null ? tokenOverride : authToken;
       const headers = tok ? { Authorization: `Bearer ${tok}` } : {};
       try {
-        const res = await fetch('/api/bootstrap', { headers });
+        const res = await fetch(apiUrl('/api/bootstrap'), { headers });
         if (!res.ok) return;
         const data = await res.json();
         applyBootstrapData(data);
@@ -93,7 +94,7 @@ export function CampusProvider({ children }) {
   useEffect(() => {
     let active = true;
     const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
-    fetch('/api/bootstrap', { headers })
+    fetch(apiUrl('/api/bootstrap'), { headers })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (active && data) applyBootstrapData(data);
@@ -108,7 +109,7 @@ export function CampusProvider({ children }) {
     async (email, password) => {
       let res;
       try {
-        res = await fetch('/api/auth/login', {
+        res = await fetch(apiUrl('/api/auth/login'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password }),
@@ -136,7 +137,7 @@ export function CampusProvider({ children }) {
     async (payload) => {
       let res;
       try {
-        res = await fetch('/api/auth/register', {
+        res = await fetch(apiUrl('/api/auth/register'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -162,7 +163,7 @@ export function CampusProvider({ children }) {
 
   const loginAdmin = useCallback(
     async (passcode) => {
-      const res = await fetch('/api/auth/login', {
+      const res = await fetch(apiUrl('/api/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ passcode }),
@@ -181,7 +182,7 @@ export function CampusProvider({ children }) {
 
   const logout = useCallback(async () => {
     if (authToken) {
-      await fetch('/api/auth/logout', {
+      await fetch(apiUrl('/api/auth/logout'), {
         method: 'POST',
         headers: { Authorization: `Bearer ${authToken}` },
       }).catch(() => {});
@@ -210,7 +211,7 @@ export function CampusProvider({ children }) {
 
       const method = target.registered ? 'DELETE' : 'POST';
       try {
-        const res = await fetch(`/api/events/${eventId}/register`, {
+        const res = await fetch(apiUrl(`/api/events/${eventId}/register`), {
           method,
           headers: { Authorization: `Bearer ${authToken}` },
         });
@@ -244,7 +245,7 @@ export function CampusProvider({ children }) {
         return;
       }
       try {
-        const res = await fetch(`/api/events/${eventId}/save`, {
+        const res = await fetch(apiUrl(`/api/events/${eventId}/save`), {
           method: 'POST',
           headers: { Authorization: `Bearer ${authToken}` },
         });
@@ -269,7 +270,7 @@ export function CampusProvider({ children }) {
       prev.map((n) => (n.id === notifId ? { ...n, unread: false } : n))
     );
     try {
-      await fetch(`/api/notifications/${notifId}/read`, { method: 'POST' });
+      await fetch(apiUrl(`/api/notifications/${notifId}/read`), { method: 'POST' });
     } catch {
       // ignore
     }
@@ -278,7 +279,7 @@ export function CampusProvider({ children }) {
   const markAllNotificationsRead = useCallback(async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
     try {
-      await fetch('/api/notifications/read-all', { method: 'POST' });
+      await fetch(apiUrl('/api/notifications/read-all'), { method: 'POST' });
     } catch {
       // ignore
     }
@@ -290,7 +291,7 @@ export function CampusProvider({ children }) {
         showToast('Please sign in to update your profile');
         return;
       }
-      const res = await fetch('/api/profile', {
+      const res = await fetch(apiUrl('/api/profile'), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -310,7 +311,7 @@ export function CampusProvider({ children }) {
   );
 
   const runSmartReminders = useCallback(async () => {
-    const res = await fetch('/api/ai/reminders/run', { method: 'POST' });
+    const res = await fetch(apiUrl('/api/ai/reminders/run'), { method: 'POST' });
     const data = await res.json();
     if (!res.ok) {
       throw new Error(data.error || 'Failed to generate AI reminders');
@@ -324,7 +325,7 @@ export function CampusProvider({ children }) {
 
   const publishOrganizerEvent = useCallback(
     async (payload) => {
-      const res = await fetch('/api/events', {
+      const res = await fetch(apiUrl('/api/events'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -344,7 +345,7 @@ export function CampusProvider({ children }) {
 
   const updateOrganizerEvent = useCallback(
     async (eventId, updates) => {
-      const res = await fetch(`/api/events/${eventId}`, {
+      const res = await fetch(apiUrl(`/api/events/${eventId}`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -369,14 +370,14 @@ export function CampusProvider({ children }) {
   const recordEventView = useCallback(async (eventId) => {
     setRecentlyViewedIds((prev) => [eventId, ...prev.filter((x) => x !== eventId)].slice(0, 8));
     try {
-      await fetch(`/api/events/${eventId}/view`, { method: 'POST' });
+      await fetch(apiUrl(`/api/events/${eventId}/view`), { method: 'POST' });
     } catch {
       // ignore
     }
   }, []);
 
   const syncKiitOfficialEvents = useCallback(async () => {
-    const res = await fetch('/api/admin/sync', {
+    const res = await fetch(apiUrl('/api/admin/sync'), {
       method: 'POST',
       headers: { Authorization: `Bearer ${authToken}` },
     });
@@ -391,7 +392,7 @@ export function CampusProvider({ children }) {
   const adminEventAction = useCallback(
     async (eventId, action, body = null) => {
       const method = action === 'verify-fee' ? 'PUT' : 'POST';
-      const res = await fetch(`/api/admin/events/${eventId}/${action}`, {
+      const res = await fetch(apiUrl(`/api/admin/events/${eventId}/${action}`), {
         method,
         headers: {
           'Content-Type': 'application/json',
@@ -412,7 +413,7 @@ export function CampusProvider({ children }) {
 
   const archiveOrDeleteEvent = useCallback(
     async (eventId, mode = 'archive') => {
-      const res = await fetch(`/api/admin/events/${eventId}?mode=${mode}`, {
+      const res = await fetch(apiUrl(`/api/admin/events/${eventId}?mode=${mode}`), {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${authToken}` },
       });
@@ -427,7 +428,7 @@ export function CampusProvider({ children }) {
 
   const createCategory = useCallback(
     async (title, subtitle) => {
-      const res = await fetch('/api/admin/categories', {
+      const res = await fetch(apiUrl('/api/admin/categories'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -446,7 +447,7 @@ export function CampusProvider({ children }) {
   const deleteCategory = useCallback(
     async (categoryId) => {
       const res = await fetch(
-        `/api/admin/categories/${encodeURIComponent(categoryId)}`,
+        apiUrl(`/api/admin/categories/${encodeURIComponent(categoryId)}`),
         {
           method: 'DELETE',
           headers: { Authorization: `Bearer ${authToken}` },
@@ -462,7 +463,7 @@ export function CampusProvider({ children }) {
 
   const publishNotice = useCallback(
     async (payload) => {
-      const res = await fetch('/api/admin/notices', {
+      const res = await fetch(apiUrl('/api/admin/notices'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

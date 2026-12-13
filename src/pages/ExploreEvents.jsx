@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { apiUrl } from '../utils/api';
 import { Search, X, Sparkles, Loader2, Filter } from 'lucide-react';
 import { useCampus } from '../context/useCampus';
 import { CATEGORIES, FEE_STATUS } from '../data/events';
@@ -57,7 +58,7 @@ export default function ExploreEvents({ savedOnly = false, freeOnly = false }) {
     setAiError(null);
     setAiLoading(true);
     try {
-      const res = await fetch('/api/ai/discover', {
+      const res = await fetch(apiUrl('/api/ai/discover'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: q }),

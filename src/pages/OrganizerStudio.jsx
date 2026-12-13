@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { apiUrl } from '../utils/api';
 import {
   Sparkles,
   ShieldCheck,
@@ -63,7 +64,7 @@ export default function OrganizerStudio() {
     setGenError(null);
     setGenLoading(true);
     try {
-      const res = await fetch('/api/ai/organizer/generate', {
+      const res = await fetch(apiUrl('/api/ai/organizer/generate'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

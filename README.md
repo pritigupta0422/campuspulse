@@ -1,6 +1,9 @@
 # CAMPUSPULSE · KIIT University
 
-> **Live Website:** [https://pritigupta0422.github.io/campuspulse/]([https://pritigupta0422.github.io/campuspulse/](http://campuspulse-demo-177062635021.s3-website.ap-south-1.amazonaws.com/
+> **Live Website:** http://campuspulse-demo-177062635021.s3-website.ap-south-1.amazonaws.com/
+
+
+
 
 
 

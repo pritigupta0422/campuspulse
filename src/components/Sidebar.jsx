@@ -12,18 +12,22 @@ import {
   Zap,
   Sparkles,
   Wand2,
+  ShieldCheck,
+  Gift,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home', icon: Home, end: true },
   { to: '/explore', label: 'Explore Events', icon: Compass },
+  { to: '/free-events', label: 'Free KIIT Events', icon: Gift },
   { to: '/assistant', label: 'AI Assistant', icon: Sparkles },
-  { to: '/my-events', label: 'My Events', icon: Ticket },
+  { to: '/my-events', label: 'My Campus', icon: Ticket },
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/notices', label: 'Notices', icon: BellRing },
   { to: '/deadlines', label: 'Deadlines', icon: Clock },
   { to: '/saved', label: 'Saved Events', icon: Bookmark },
   { to: '/organizer', label: 'Organizer Studio', icon: Wand2 },
+  { to: '/admin', label: 'Admin & Sync', icon: ShieldCheck },
   { to: '/profile', label: 'Profile & Settings', icon: Settings },
 ];
 

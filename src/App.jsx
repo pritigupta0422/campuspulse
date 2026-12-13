@@ -13,6 +13,7 @@ import EventDetails from './pages/EventDetails';
 import Profile from './pages/Profile';
 import Assistant from './pages/Assistant';
 import OrganizerStudio from './pages/OrganizerStudio';
+import AdminDashboard from './pages/AdminDashboard';
 
 function AppShell() {
   const { events, profile, toast } = useCampus();
@@ -37,6 +38,7 @@ function AppShell() {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/explore" element={<ExploreEvents />} />
+            <Route path="/free-events" element={<ExploreEvents freeOnly />} />
             <Route path="/my-events" element={<MyEvents />} />
             <Route path="/calendar" element={<Calendar />} />
             <Route path="/notices" element={<Notices />} />
@@ -45,6 +47,7 @@ function AppShell() {
             <Route path="/events/:id" element={<EventDetails />} />
             <Route path="/assistant" element={<Assistant />} />
             <Route path="/organizer" element={<OrganizerStudio />} />
+            <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

@@ -29,6 +29,8 @@ export function CampusProvider({ children }) {
   const [timeline, setTimeline] = useState(INITIAL_TIMELINE);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
   const [profile, setProfile] = useState(DEFAULT_PROFILE);
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState(['evt-1']);
+  const [syncLogs, setSyncLogs] = useState([]);
   const [geminiConfigured, setGeminiConfigured] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -58,6 +60,8 @@ export function CampusProvider({ children }) {
         if (Array.isArray(data.timeline)) setTimeline(data.timeline);
         if (Array.isArray(data.notifications)) setNotifications(data.notifications);
         if (data.profile) setProfile(data.profile);
+        if (Array.isArray(data.recentlyViewedIds)) setRecentlyViewedIds(data.recentlyViewedIds);
+        if (Array.isArray(data.syncLogs)) setSyncLogs(data.syncLogs);
         setGeminiConfigured(Boolean(data.geminiConfigured));
       })
       .catch(() => {
@@ -255,6 +259,50 @@ export function CampusProvider({ children }) {
     [profile.role, showToast]
   );
 
+  const recordEventView = useCallback(async (eventId) => {
+    setRecentlyViewedIds((prev) => [eventId, ...prev.filter((x) => x !== eventId)].slice(0, 8));
+    try {
+      await fetch(`/api/events/${eventId}/view`, { method: 'POST' });
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const syncKiitOfficialEvents = useCallback(async () => {
+    const res = await fetch('/api/admin/sync', {
+      method: 'POST',
+      headers: { 'x-campus-role': profile.role || 'student' },
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Sync failed');
+    if (Array.isArray(data.events)) setEvents(data.events);
+    if (Array.isArray(data.syncLogs)) setSyncLogs(data.syncLogs);
+    if (Array.isArray(data.notifications)) setNotifications(data.notifications);
+    return data.log;
+  }, [profile.role]);
+
+  const adminEventAction = useCallback(
+    async (eventId, action, body = null) => {
+      const method = action === 'verify-fee' ? 'PUT' : 'POST';
+      const res = await fetch(`/api/admin/events/${eventId}/${action}`, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-campus-role': profile.role || 'student',
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Admin action failed');
+      if (data.event) {
+        setEvents((prev) => prev.map((e) => (e.id === eventId ? data.event : e)));
+      }
+      showToast(`Updated event (${action})`);
+      return data.event;
+    },
+    [profile.role, showToast]
+  );
+
   const value = {
     events,
     notices,
@@ -262,6 +310,8 @@ export function CampusProvider({ children }) {
     timeline,
     notifications,
     profile,
+    recentlyViewedIds,
+    syncLogs,
     geminiConfigured,
     searchQuery,
     setSearchQuery,
@@ -275,6 +325,9 @@ export function CampusProvider({ children }) {
     runSmartReminders,
     publishOrganizerEvent,
     updateOrganizerEvent,
+    recordEventView,
+    syncKiitOfficialEvents,
+    adminEventAction,
     toast,
   };
 

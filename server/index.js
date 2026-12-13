@@ -2,13 +2,9 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import { rateLimit } from 'express-rate-limit';
-import { INITIAL_EVENTS } from '../src/data/events.js';
-import {
-  INITIAL_NOTICES,
-  INITIAL_DEADLINES,
-  INITIAL_TIMELINE,
-  INITIAL_NOTIFICATIONS,
-} from '../src/data/notices.js';
+import { getDb, saveDb } from './services/dbService.js';
+import { syncKiitEvents } from './services/kiitSyncService.js';
+import { FEE_STATUS } from '../src/data/events.js';
 import {
   isGeminiConfigured,
   askCampusAssistant,
@@ -26,7 +22,6 @@ const PORT = process.env.PORT || 3001;
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
 
-// Rate limiter for AI endpoints
 const aiLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 30,
@@ -38,33 +33,13 @@ const aiLimiter = rateLimit({
   },
 });
 
-// In-memory store seeded with realistic KIIT University campus data
-let events = INITIAL_EVENTS.map((e) => ({ ...e }));
-let notices = INITIAL_NOTICES.map((n) => ({ ...n }));
-let deadlines = INITIAL_DEADLINES.map((d) => ({ ...d }));
-let timeline = INITIAL_TIMELINE.map((t) => ({ ...t }));
-let notifications = INITIAL_NOTIFICATIONS.map((n) => ({ ...n }));
-let profile = {
-  name: 'Aarav Sharma',
-  email: '23051042@kiit.ac.in',
-  studentId: 'Roll: 23051042',
-  department: 'School of Computer Engineering (KIIT)',
-  year: 'B.Tech CSE · 3rd Year',
-  role: 'student', // 'student' | 'organizer'
-  avatar:
-    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
-  interests: ['Technology', 'Workshops', 'Entrepreneurship', 'Music and Entertainment'],
-  emailNotifications: true,
-  pushDeadlines: true,
-};
-
-// Permission middleware for Organizer/Admin routes
 function requireOrganizer(req, res, next) {
+  const db = getDb();
   const roleHeader = req.headers['x-campus-role'];
-  const effectiveRole = roleHeader || profile.role;
+  const effectiveRole = roleHeader || db.profile.role;
   if (effectiveRole !== 'organizer' && effectiveRole !== 'admin') {
     return res.status(403).json({
-      error: 'Organizer or Administrator permission required for this action.',
+      error: 'Administrator or Organizer permission required for this action.',
       code: 'FORBIDDEN',
     });
   }
@@ -85,7 +60,6 @@ function handleAiError(res, err) {
   });
 }
 
-// Health & AI Status
 app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
@@ -99,25 +73,58 @@ app.get('/api/ai/status', (_req, res) => {
 });
 
 app.get('/api/bootstrap', (_req, res) => {
+  const db = getDb();
   res.json({
-    events,
-    notices,
-    deadlines,
-    timeline,
-    notifications,
-    profile,
+    events: db.events,
+    notices: db.notices,
+    deadlines: db.deadlines,
+    timeline: db.timeline,
+    notifications: db.notifications,
+    profile: db.profile,
+    recentlyViewedIds: db.recentlyViewedIds || [],
+    syncLogs: db.syncLogs || [],
     geminiConfigured: isGeminiConfigured(),
   });
 });
 
 app.get('/api/events', (_req, res) => {
-  res.json(events);
+  const db = getDb();
+  res.json(db.events);
 });
 
-// Create & publish new event (Organizer only — after approval)
+// Track recently viewed events
+app.post('/api/events/:id/view', (req, res) => {
+  const db = getDb();
+  const { id } = req.params;
+  if (!db.events.some((e) => e.id === id)) {
+    return res.status(404).json({ error: 'Event not found' });
+  }
+  const current = Array.isArray(db.recentlyViewedIds) ? db.recentlyViewedIds : [];
+  db.recentlyViewedIds = [id, ...current.filter((x) => x !== id)].slice(0, 8);
+  saveDb();
+  res.json({ recentlyViewedIds: db.recentlyViewedIds });
+});
+
+// Create & publish new event (Organizer/Admin only)
 app.post('/api/events', requireOrganizer, (req, res) => {
-  const { title, shortDesc, description, category, date, time, location, organizer, totalSeats } =
-    req.body || {};
+  const db = getDb();
+  const {
+    title,
+    shortDesc,
+    description,
+    category,
+    department,
+    date,
+    time,
+    location,
+    organizer,
+    totalSeats,
+    entryFee,
+    feeStatus,
+    registrationUrl,
+    eligibility,
+    contactInfo,
+  } = req.body || {};
 
   if (!title || !category || !date || !location) {
     return res.status(400).json({
@@ -125,23 +132,47 @@ app.post('/api/events', requireOrganizer, (req, res) => {
     });
   }
 
+  const validFeeStatus = Object.values(FEE_STATUS).includes(feeStatus)
+    ? feeStatus
+    : FEE_STATUS.FEE_NOT_ANNOUNCED;
+
   const newEvent = {
     id: `evt-${Date.now()}`,
     title: String(title).trim(),
     shortDesc: String(shortDesc || description || '').trim(),
     description: String(description || shortDesc || '').trim(),
     category: String(category).trim(),
+    department: String(department || 'KIIT University').trim(),
+    startDate: String(date).trim(),
+    endDate: String(date).trim(),
+    startTime: String(time || '04:00 PM').trim(),
+    endTime: '',
     date: String(date).trim(),
     time: String(time || '04:00 PM – 06:00 PM').trim(),
     isoDate: new Date(Date.now() + 5 * 86400000).toISOString(),
     location: String(location).trim(),
+    venue: String(location).trim(),
     organizer: String(organizer || 'KIIT Student Society').trim(),
     organizerEmail: 'events@kiit.ac.in',
+    contactInfo: String(contactInfo || 'events@kiit.ac.in').trim(),
+    eligibility: String(eligibility || 'All KIIT University students').trim(),
+    entryFee:
+      validFeeStatus === FEE_STATUS.FREE_CONFIRMED
+        ? 'Free (Verified)'
+        : String(entryFee || 'Fee not announced').trim(),
+    feeStatus: validFeeStatus,
+    registrationUrl: String(registrationUrl || '').trim(),
+    registrationOpen: true,
     registrations: 1,
     totalSeats: Number(totalSeats) || 200,
     registrationDeadline: `${String(date).trim()} · 12:00 PM`,
     image:
       'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=900&q=80',
+    eventSource: 'CampusPulse Organizer',
+    sourceUrl: 'https://kiit.ac.in/events/',
+    lastSyncedAt: new Date().toISOString(),
+    verificationStatus: 'VERIFIED',
+    eventStatus: 'PUBLISHED',
     featured: false,
     trending: true,
     registered: false,
@@ -149,8 +180,8 @@ app.post('/api/events', requireOrganizer, (req, res) => {
     tags: ['Organizer Published'],
   };
 
-  events.unshift(newEvent);
-  notifications.unshift({
+  db.events.unshift(newEvent);
+  db.notifications.unshift({
     id: `notif-${Date.now()}`,
     title: `New Event Published: ${newEvent.title}`,
     message: `${newEvent.date} at ${newEvent.location} · Organized by ${newEvent.organizer}`,
@@ -158,29 +189,35 @@ app.post('/api/events', requireOrganizer, (req, res) => {
     unread: true,
     type: 'announcement',
   });
+  saveDb();
 
-  res.status(201).json({ event: newEvent, notifications });
+  res.status(201).json({ event: newEvent, notifications: db.notifications });
 });
 
-// Update event & run AI Event Change Detection for registered students (Organizer only)
+// Update event & detect changes for registered students (Organizer/Admin only)
 app.put('/api/events/:id', requireOrganizer, async (req, res) => {
+  const db = getDb();
   const { id } = req.params;
-  const idx = events.findIndex((e) => e.id === id);
+  const idx = db.events.findIndex((e) => e.id === id);
   if (idx === -1) {
     return res.status(404).json({ error: 'Event not found' });
   }
 
-  const before = events[idx];
-  const { date, time, location, title, shortDesc, description } = req.body || {};
+  const before = db.events[idx];
+  const { date, time, location, title, shortDesc, description, entryFee, feeStatus, registrationDeadline } =
+    req.body || {};
 
   const after = {
     ...before,
     ...(title ? { title: String(title).trim() } : {}),
     ...(shortDesc ? { shortDesc: String(shortDesc).trim() } : {}),
     ...(description ? { description: String(description).trim() } : {}),
-    ...(date ? { date: String(date).trim() } : {}),
+    ...(date ? { date: String(date).trim(), startDate: String(date).trim() } : {}),
     ...(time ? { time: String(time).trim() } : {}),
-    ...(location ? { location: String(location).trim() } : {}),
+    ...(location ? { location: String(location).trim(), venue: String(location).trim() } : {}),
+    ...(registrationDeadline ? { registrationDeadline: String(registrationDeadline).trim() } : {}),
+    ...(entryFee !== undefined ? { entryFee: String(entryFee).trim() } : {}),
+    ...(feeStatus && Object.values(FEE_STATUS).includes(feeStatus) ? { feeStatus } : {}),
   };
 
   const changes = [];
@@ -190,7 +227,7 @@ app.put('/api/events/:id', requireOrganizer, async (req, res) => {
     changes.push({ field: 'venue', from: before.location, to: after.location });
   }
 
-  events[idx] = after;
+  db.events[idx] = after;
 
   let changeNotification = null;
   if (changes.length > 0 && after.registered) {
@@ -206,7 +243,7 @@ app.put('/api/events/:id', requireOrganizer, async (req, res) => {
           type: 'change',
         };
       } catch {
-        // Fallback deterministic alert if Gemini call fails
+        // Fallback deterministic alert
       }
     }
 
@@ -222,32 +259,34 @@ app.put('/api/events/:id', requireOrganizer, async (req, res) => {
       };
     }
 
-    notifications.unshift(changeNotification);
+    db.notifications.unshift(changeNotification);
   }
 
-  res.json({ event: after, changes, notification: changeNotification, notifications });
+  saveDb();
+  res.json({ event: after, changes, notification: changeNotification, notifications: db.notifications });
 });
 
 app.post('/api/events/:id/register', (req, res) => {
+  const db = getDb();
   const { id } = req.params;
-  const idx = events.findIndex((e) => e.id === id);
+  const idx = db.events.findIndex((e) => e.id === id);
   if (idx === -1) {
     return res.status(404).json({ error: 'Event not found' });
   }
-  const event = events[idx];
+  const event = db.events[idx];
   const nextRegistered = !event.registered;
   const nextCount = nextRegistered
     ? event.registrations + 1
     : Math.max(0, event.registrations - 1);
 
-  events[idx] = {
+  db.events[idx] = {
     ...event,
     registered: nextRegistered,
     registrations: nextCount,
   };
 
   if (nextRegistered) {
-    notifications.unshift({
+    db.notifications.unshift({
       id: `notif-${Date.now()}`,
       title: `Registered: ${event.title}`,
       message: `Your seat is confirmed for ${event.date} at ${event.location}.`,
@@ -256,36 +295,44 @@ app.post('/api/events/:id/register', (req, res) => {
     });
   }
 
-  res.json({ event: events[idx], notifications });
+  saveDb();
+  res.json({ event: db.events[idx], notifications: db.notifications });
 });
 
 app.post('/api/events/:id/save', (req, res) => {
+  const db = getDb();
   const { id } = req.params;
-  const idx = events.findIndex((e) => e.id === id);
+  const idx = db.events.findIndex((e) => e.id === id);
   if (idx === -1) {
     return res.status(404).json({ error: 'Event not found' });
   }
-  events[idx] = {
-    ...events[idx],
-    saved: !events[idx].saved,
+  db.events[idx] = {
+    ...db.events[idx],
+    saved: !db.events[idx].saved,
   };
-  res.json({ event: events[idx] });
+  saveDb();
+  res.json({ event: db.events[idx] });
 });
 
 app.post('/api/notifications/read-all', (_req, res) => {
-  notifications = notifications.map((n) => ({ ...n, unread: false }));
-  res.json({ notifications });
+  const db = getDb();
+  db.notifications = db.notifications.map((n) => ({ ...n, unread: false }));
+  saveDb();
+  res.json({ notifications: db.notifications });
 });
 
 app.post('/api/notifications/:id/read', (req, res) => {
+  const db = getDb();
   const { id } = req.params;
-  notifications = notifications.map((n) =>
+  db.notifications = db.notifications.map((n) =>
     n.id === id ? { ...n, unread: false } : n
   );
-  res.json({ notifications });
+  saveDb();
+  res.json({ notifications: db.notifications });
 });
 
 app.put('/api/profile', (req, res) => {
+  const db = getDb();
   const allowed = [
     'name',
     'email',
@@ -302,8 +349,98 @@ app.put('/api/profile', (req, res) => {
       updates[key] = req.body[key];
     }
   }
-  profile = { ...profile, ...updates };
-  res.json({ profile });
+  db.profile = { ...db.profile, ...updates };
+  saveDb();
+  res.json({ profile: db.profile });
+});
+
+// ========================
+// ADMIN & KIIT SYNC ENDPOINTS
+// ========================
+app.get('/api/admin/sync-logs', requireOrganizer, (_req, res) => {
+  const db = getDb();
+  res.json({ syncLogs: db.syncLogs || [] });
+});
+
+app.post('/api/admin/sync', requireOrganizer, async (_req, res) => {
+  try {
+    const log = await syncKiitEvents({ triggeredBy: 'admin_manual' });
+    const db = getDb();
+    res.json({
+      log,
+      events: db.events,
+      syncLogs: db.syncLogs,
+      notifications: db.notifications,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'KIIT sync failed' });
+  }
+});
+
+app.post('/api/admin/events/:id/approve', requireOrganizer, (req, res) => {
+  const db = getDb();
+  const idx = db.events.findIndex((e) => e.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: 'Event not found' });
+  db.events[idx] = {
+    ...db.events[idx],
+    verificationStatus: 'VERIFIED',
+    eventStatus: 'PUBLISHED',
+  };
+  saveDb();
+  res.json({ event: db.events[idx] });
+});
+
+app.post('/api/admin/events/:id/reject', requireOrganizer, (req, res) => {
+  const db = getDb();
+  const idx = db.events.findIndex((e) => e.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: 'Event not found' });
+  db.events[idx] = {
+    ...db.events[idx],
+    verificationStatus: 'REJECTED',
+    eventStatus: 'UNPUBLISHED',
+  };
+  saveDb();
+  res.json({ event: db.events[idx] });
+});
+
+app.post('/api/admin/events/:id/publish', requireOrganizer, (req, res) => {
+  const db = getDb();
+  const idx = db.events.findIndex((e) => e.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: 'Event not found' });
+  db.events[idx] = { ...db.events[idx], eventStatus: 'PUBLISHED' };
+  saveDb();
+  res.json({ event: db.events[idx] });
+});
+
+app.post('/api/admin/events/:id/unpublish', requireOrganizer, (req, res) => {
+  const db = getDb();
+  const idx = db.events.findIndex((e) => e.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: 'Event not found' });
+  db.events[idx] = { ...db.events[idx], eventStatus: 'UNPUBLISHED' };
+  saveDb();
+  res.json({ event: db.events[idx] });
+});
+
+app.put('/api/admin/events/:id/verify-fee', requireOrganizer, (req, res) => {
+  const db = getDb();
+  const idx = db.events.findIndex((e) => e.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: 'Event not found' });
+  const { feeStatus, entryFee } = req.body || {};
+  if (!Object.values(FEE_STATUS).includes(feeStatus)) {
+    return res.status(400).json({ error: 'Invalid feeStatus value' });
+  }
+  db.events[idx] = {
+    ...db.events[idx],
+    feeStatus,
+    entryFee:
+      feeStatus === FEE_STATUS.FREE_CONFIRMED
+        ? 'Free (Verified)'
+        : feeStatus === FEE_STATUS.FEE_NOT_ANNOUNCED
+        ? 'Fee not announced'
+        : String(entryFee || db.events[idx].entryFee),
+  };
+  saveDb();
+  res.json({ event: db.events[idx] });
 });
 
 // ========================
@@ -311,8 +448,8 @@ app.put('/api/profile', (req, res) => {
 // ========================
 app.use('/api/ai', aiLimiter);
 
-// 1. AI Campus Assistant
 app.post('/api/ai/assistant', async (req, res) => {
+  const db = getDb();
   const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
   if (!question || question.length > 500) {
     return res.status(400).json({
@@ -322,10 +459,10 @@ app.post('/api/ai/assistant', async (req, res) => {
   try {
     const result = await askCampusAssistant({
       question,
-      events,
-      notices,
-      deadlines,
-      profile,
+      events: db.events,
+      notices: db.notices,
+      deadlines: db.deadlines,
+      profile: db.profile,
     });
     res.json(result);
   } catch (err) {
@@ -333,8 +470,8 @@ app.post('/api/ai/assistant', async (req, res) => {
   }
 });
 
-// 2. AI Natural Language Event Discovery
 app.post('/api/ai/discover', async (req, res) => {
+  const db = getDb();
   const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
   if (!query || query.length > 300) {
     return res.status(400).json({
@@ -342,26 +479,26 @@ app.post('/api/ai/discover', async (req, res) => {
     });
   }
   try {
-    const result = await discoverEventsNL({ query, events });
+    const result = await discoverEventsNL({ query, events: db.events });
     res.json(result);
   } catch (err) {
     handleAiError(res, err);
   }
 });
 
-// 3. AI Personalized Event Recommendations
 app.get('/api/ai/recommendations', async (_req, res) => {
+  const db = getDb();
   try {
-    const result = await recommendEvents({ events, profile });
+    const result = await recommendEvents({ events: db.events, profile: db.profile });
     res.json(result);
   } catch (err) {
     handleAiError(res, err);
   }
 });
 
-// 4. AI Event Summarizer
 app.get('/api/ai/events/:id/summary', async (req, res) => {
-  const event = events.find((e) => e.id === req.params.id);
+  const db = getDb();
+  const event = db.events.find((e) => e.id === req.params.id);
   if (!event) {
     return res.status(404).json({ error: 'Event not found' });
   }
@@ -373,10 +510,14 @@ app.get('/api/ai/events/:id/summary', async (req, res) => {
   }
 });
 
-// 5. Smart Event Reminders (scheduled job + manual trigger)
 async function runSmartRemindersJob() {
   if (!isGeminiConfigured()) return [];
-  const { reminders } = await generateSmartReminders({ events, deadlines, profile });
+  const db = getDb();
+  const { reminders } = await generateSmartReminders({
+    events: db.events,
+    deadlines: db.deadlines,
+    profile: db.profile,
+  });
   const created = reminders.map((r, i) => ({
     id: `notif-ai-rem-${Date.now()}-${i}`,
     title: r.title,
@@ -386,21 +527,22 @@ async function runSmartRemindersJob() {
     type: 'reminder',
   }));
   if (created.length > 0) {
-    notifications = [...created, ...notifications].slice(0, 25);
+    db.notifications = [...created, ...db.notifications].slice(0, 25);
+    saveDb();
   }
   return created;
 }
 
 app.post('/api/ai/reminders/run', async (_req, res) => {
+  const db = getDb();
   try {
     const created = await runSmartRemindersJob();
-    res.json({ created, notifications });
+    res.json({ created, notifications: db.notifications });
   } catch (err) {
     handleAiError(res, err);
   }
 });
 
-// 7. Organizer AI Event Description Generator (Organizer only)
 app.post('/api/ai/organizer/generate', requireOrganizer, async (req, res) => {
   const { title, category, date, time, location, audience, organizer } = req.body || {};
   if (!title || !category || !date || !location) {
@@ -424,7 +566,7 @@ app.post('/api/ai/organizer/generate', requireOrganizer, async (req, res) => {
   }
 });
 
-// Scheduled background reminder job (every 15 minutes when GEMINI_API_KEY is set)
+// Scheduled background reminder job (every 15 minutes)
 setInterval(() => {
   if (isGeminiConfigured()) {
     runSmartRemindersJob().catch((err) =>
@@ -432,6 +574,13 @@ setInterval(() => {
     );
   }
 }, 15 * 60 * 1000);
+
+// Scheduled KIIT official event sync job (every 6 hours)
+setInterval(() => {
+  syncKiitEvents({ triggeredBy: 'scheduled_6h' }).catch((err) =>
+    console.error('[Scheduled KIIT Sync Error]', err?.message || err)
+  );
+}, 6 * 60 * 60 * 1000);
 
 app.listen(PORT, '127.0.0.1', () => {
   console.log(

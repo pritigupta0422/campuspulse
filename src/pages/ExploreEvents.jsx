@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Search, X, Sparkles, Loader2 } from 'lucide-react';
+import { Search, X, Sparkles, Loader2, Filter } from 'lucide-react';
 import { useCampus } from '../context/useCampus';
-import { CATEGORIES } from '../data/events';
+import { CATEGORIES, FEE_STATUS } from '../data/events';
 import EventCard from '../components/EventCard';
 
-export default function ExploreEvents({ savedOnly = false }) {
+export default function ExploreEvents({ savedOnly = false, freeOnly = false }) {
   const {
     events,
     searchQuery,
@@ -19,6 +19,27 @@ export default function ExploreEvents({ savedOnly = false }) {
   const [aiResult, setAiResult] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState(null);
+
+  const [feeFilter, setFeeFilter] = useState(freeOnly ? 'FREE' : 'ALL');
+  const [venueFilter, setVenueFilter] = useState('ALL');
+  const [deptFilter, setDeptFilter] = useState('ALL');
+  const [regStatusFilter, setRegStatusFilter] = useState('ALL');
+  const [dateFilter, setDateFilter] = useState('');
+
+  const publishedEvents = useMemo(
+    () => events.filter((e) => e.eventStatus !== 'UNPUBLISHED'),
+    [events]
+  );
+
+  const venues = useMemo(
+    () => Array.from(new Set(publishedEvents.map((e) => e.location).filter(Boolean))),
+    [publishedEvents]
+  );
+
+  const departments = useMemo(
+    () => Array.from(new Set(publishedEvents.map((e) => e.department).filter(Boolean))),
+    [publishedEvents]
+  );
 
   const handleAiDiscover = async (e) => {
     e.preventDefault();
@@ -45,33 +66,63 @@ export default function ExploreEvents({ savedOnly = false }) {
   const filtered = useMemo(() => {
     if (aiResult && Array.isArray(aiResult.matchingEventIds)) {
       const idSet = new Set(aiResult.matchingEventIds);
-      return events.filter((e) => idSet.has(e.id));
+      return publishedEvents.filter((e) => idSet.has(e.id));
     }
     const q = searchQuery.trim().toLowerCase();
-    return events.filter((e) => {
+    return publishedEvents.filter((e) => {
       if (savedOnly && !e.saved) return false;
-      const catOk = selectedCategory === 'All' || e.category === selectedCategory;
+      if (freeOnly || feeFilter === 'FREE') {
+        if (e.feeStatus !== FEE_STATUS.FREE_CONFIRMED) return false;
+      } else if (feeFilter === 'PAID') {
+        if (e.feeStatus !== FEE_STATUS.PAID_CONFIRMED) return false;
+      }
+      if (selectedCategory !== 'All' && e.category !== selectedCategory) return false;
+      if (venueFilter !== 'ALL' && e.location !== venueFilter) return false;
+      if (deptFilter !== 'ALL' && e.department !== deptFilter) return false;
+      if (regStatusFilter === 'OPEN' && e.registrationOpen === false) return false;
+      if (regStatusFilter === 'REGISTERED' && !e.registered) return false;
+      if (dateFilter && !(e.startDate || '').includes(dateFilter) && !(e.date || '').includes(dateFilter)) {
+        return false;
+      }
       const qOk =
         !q ||
         e.title.toLowerCase().includes(q) ||
         e.organizer.toLowerCase().includes(q) ||
         e.location.toLowerCase().includes(q) ||
         e.category.toLowerCase().includes(q);
-      return catOk && qOk;
+      return qOk;
     });
-  }, [events, savedOnly, selectedCategory, searchQuery, aiResult]);
+  }, [
+    publishedEvents,
+    savedOnly,
+    freeOnly,
+    feeFilter,
+    selectedCategory,
+    venueFilter,
+    deptFilter,
+    regStatusFilter,
+    dateFilter,
+    searchQuery,
+    aiResult,
+  ]);
 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
-            {savedOnly ? 'Saved Events' : 'Explore Campus Events'}
+            {freeOnly
+              ? 'Free KIIT Events (Verified)'
+              : savedOnly
+              ? 'Saved Events'
+              : 'Explore KIIT Campus Events'}
           </h1>
           <p className="text-xs text-[#92929D] mt-0.5">
-            {savedOnly
+            {freeOnly
+              ? 'Only events with verified free entry from official KIIT sources'
+              : savedOnly
               ? 'Events you bookmarked to attend or review later'
-              : 'Discover hackathons, workshops, fests, and varsity tournaments'}
+              : 'Discover technical, cultural, sports, seminars, competitions, and workshops'}
           </p>
         </div>
 
@@ -97,7 +148,7 @@ export default function ExploreEvents({ savedOnly = false }) {
       </div>
 
       {/* AI Natural Language Event Discovery */}
-      {!savedOnly && (
+      {!savedOnly && !freeOnly && (
         <div className="rounded-[18px] bg-[#15161C] border border-emerald-500/20 p-4 flex flex-col gap-2.5">
           <form onSubmit={handleAiDiscover} className="flex flex-col sm:flex-row gap-2.5">
             <div className="relative flex-1">
@@ -106,7 +157,7 @@ export default function ExploreEvents({ savedOnly = false }) {
                 type="text"
                 value={aiQuery}
                 onChange={(e) => setAiQuery(e.target.value)}
-                placeholder='AI Discovery: e.g. "Find technical events this month" or "workshops for first-year students"'
+                placeholder='AI Discovery: e.g. "Show free coding events this month" or "events with registration open"'
                 className="w-full pl-10 pr-4 py-2.5 rounded-full bg-[#08090D] border border-white/[0.08] text-xs text-white placeholder-[#92929D] focus:outline-none focus:border-emerald-400/60"
               />
             </div>
@@ -143,7 +194,92 @@ export default function ExploreEvents({ savedOnly = false }) {
         </div>
       )}
 
-      {/* Category Filter Bar */}
+      {/* Multi-Filter Bar (Category, Fee, Venue, Department, Reg Status, Date) */}
+      {!savedOnly && (
+        <div className="rounded-[16px] bg-[#15161C]/70 border border-white/[0.08] p-3.5 flex flex-wrap items-center gap-2.5 text-xs">
+          <span className="inline-flex items-center gap-1 text-[#92929D] font-medium mr-1">
+            <Filter className="w-3.5 h-3.5 text-emerald-400" />
+            Filters:
+          </span>
+
+          {!freeOnly && (
+            <select
+              value={feeFilter}
+              onChange={(e) => setFeeFilter(e.target.value)}
+              className="px-3 py-1.5 rounded-full bg-[#08090D] border border-white/[0.08] text-white"
+            >
+              <option value="ALL">All Fees</option>
+              <option value="FREE">Free Only (Verified)</option>
+              <option value="PAID">Paid Only</option>
+            </select>
+          )}
+
+          <select
+            value={venueFilter}
+            onChange={(e) => setVenueFilter(e.target.value)}
+            className="px-3 py-1.5 rounded-full bg-[#08090D] border border-white/[0.08] text-white max-w-[180px]"
+          >
+            <option value="ALL">All Venues</option>
+            {venues.map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={deptFilter}
+            onChange={(e) => setDeptFilter(e.target.value)}
+            className="px-3 py-1.5 rounded-full bg-[#08090D] border border-white/[0.08] text-white max-w-[180px]"
+          >
+            <option value="ALL">All Departments</option>
+            {departments.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={regStatusFilter}
+            onChange={(e) => setRegStatusFilter(e.target.value)}
+            className="px-3 py-1.5 rounded-full bg-[#08090D] border border-white/[0.08] text-white"
+          >
+            <option value="ALL">All Registration</option>
+            <option value="OPEN">Registration Open</option>
+            <option value="REGISTERED">My Registered</option>
+          </select>
+
+          <input
+            type="date"
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value)}
+            className="px-3 py-1.5 rounded-full bg-[#08090D] border border-white/[0.08] text-white"
+          />
+
+          {(feeFilter !== 'ALL' ||
+            venueFilter !== 'ALL' ||
+            deptFilter !== 'ALL' ||
+            regStatusFilter !== 'ALL' ||
+            dateFilter) && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!freeOnly) setFeeFilter('ALL');
+                setVenueFilter('ALL');
+                setDeptFilter('ALL');
+                setRegStatusFilter('ALL');
+                setDateFilter('');
+              }}
+              className="px-3 py-1.5 rounded-full text-emerald-300 hover:text-emerald-200 cursor-pointer"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Category Pills */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
         {['All', ...CATEGORIES.map((c) => c.id)].map((cat) => {
           const active = selectedCategory === cat;
@@ -154,7 +290,7 @@ export default function ExploreEvents({ savedOnly = false }) {
               onClick={() => setSelectedCategory(cat)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-medium shrink-0 transition-all cursor-pointer ${
                 active
-                  ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-[0_0_16px_rgba(23,208,89,0.3)]'
+                  ? 'bg-gradient-to-r from-[#17D059] to-teal-500 text-[#08090D] font-bold shadow-[0_0_16px_rgba(23,208,89,0.3)]'
                   : 'bg-[#15161C] border border-white/[0.08] text-[#92929D] hover:text-white'
               }`}
             >
@@ -180,7 +316,7 @@ export default function ExploreEvents({ savedOnly = false }) {
         <div className="rounded-[18px] bg-[#15161C] border border-white/[0.08] p-10 text-center">
           <p className="text-sm font-medium text-white">No events found</p>
           <p className="text-xs text-[#92929D] mt-1">
-            Try clearing your search or switching category filters.
+            Try clearing your search or switching filters.
           </p>
         </div>
       )}

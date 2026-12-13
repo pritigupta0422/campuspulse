@@ -26,22 +26,31 @@ function parseJsonResponse(text) {
 }
 
 function compactEvents(events) {
-  return events.map((e) => ({
-    id: e.id,
-    title: e.title,
-    shortDesc: e.shortDesc,
-    category: e.category,
-    date: e.date,
-    time: e.time,
-    location: e.location,
-    organizer: e.organizer,
-    registrations: e.registrations,
-    totalSeats: e.totalSeats,
-    registrationDeadline: e.registrationDeadline,
-    registered: e.registered,
-    saved: e.saved,
-    tags: e.tags,
-  }));
+  return events
+    .filter((e) => e.eventStatus !== 'UNPUBLISHED')
+    .map((e) => ({
+      id: e.id,
+      title: e.title,
+      shortDesc: e.shortDesc,
+      category: e.category,
+      department: e.department,
+      date: e.date,
+      time: e.time,
+      location: e.location,
+      organizer: e.organizer,
+      eligibility: e.eligibility,
+      entryFee: e.entryFee,
+      feeStatus: e.feeStatus,
+      registrationUrl: e.registrationUrl,
+      registrationOpen: e.registrationOpen,
+      registrations: e.registrations,
+      totalSeats: e.totalSeats,
+      registrationDeadline: e.registrationDeadline,
+      sourceUrl: e.sourceUrl,
+      registered: e.registered,
+      saved: e.saved,
+      tags: e.tags,
+    }));
 }
 
 // 1. AI Campus Assistant

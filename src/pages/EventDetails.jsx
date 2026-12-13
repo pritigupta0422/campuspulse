@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -11,19 +11,29 @@ import {
   Mail,
   Sparkles,
   Loader2,
+  ExternalLink,
+  ShieldCheck,
+  Tag,
 } from 'lucide-react';
 import { useCampus } from '../context/useCampus';
+import { FEE_STATUS } from '../data/events';
 import EventCard from '../components/EventCard';
 
 export default function EventDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { events, toggleRegister, toggleSave } = useCampus();
+  const { events, toggleRegister, toggleSave, recordEventView } = useCampus();
   const [aiSummary, setAiSummary] = useState(null);
   const [sumLoading, setSumLoading] = useState(false);
   const [sumError, setSumError] = useState(null);
 
   const event = events.find((e) => e.id === id);
+
+  useEffect(() => {
+    if (event?.id) {
+      recordEventView(event.id);
+    }
+  }, [event?.id, recordEventView]);
 
   const handleSummarize = async () => {
     if (!event || sumLoading) return;
@@ -47,7 +57,7 @@ export default function EventDetails() {
         <p className="text-base font-semibold text-white">Event not found</p>
         <Link
           to="/explore"
-          className="inline-flex items-center mt-4 px-4 py-2 rounded-full bg-emerald-500 text-xs font-semibold text-white"
+          className="inline-flex items-center mt-4 px-4 py-2 rounded-full bg-emerald-500 text-xs font-semibold text-[#08090D]"
         >
           Back to Explore
         </Link>
@@ -55,15 +65,23 @@ export default function EventDetails() {
     );
   }
 
-  const seatsLeft = Math.max(0, (event.totalSeats || 300) - event.registrations);
-  const fillPct = Math.min(
-    100,
-    Math.round((event.registrations / (event.totalSeats || 300)) * 100)
+  const hasExternalReg = Boolean(
+    event.registrationUrl && event.registrationUrl.startsWith('http')
   );
+  const seatsLeft = event.totalSeats
+    ? Math.max(0, event.totalSeats - event.registrations)
+    : null;
+  const fillPct = event.totalSeats
+    ? Math.min(100, Math.round((event.registrations / event.totalSeats) * 100))
+    : 0;
 
   const related = events
-    .filter((e) => e.id !== event.id && e.category === event.category)
-    .concat(events.filter((e) => e.id !== event.id && e.category !== event.category))
+    .filter((e) => e.id !== event.id && e.eventStatus !== 'UNPUBLISHED' && e.category === event.category)
+    .concat(
+      events.filter(
+        (e) => e.id !== event.id && e.eventStatus !== 'UNPUBLISHED' && e.category !== event.category
+      )
+    )
     .slice(0, 3);
 
   return (
@@ -86,9 +104,16 @@ export default function EventDetails() {
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#15161C] via-[#15161C]/40 to-transparent" />
-          <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-emerald-500/25 border border-emerald-400/40 backdrop-blur-md text-xs font-semibold text-emerald-200">
-            {event.category}
-          </span>
+          <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2">
+            <span className="px-3 py-1 rounded-full bg-emerald-500/25 border border-emerald-400/40 backdrop-blur-md text-xs font-semibold text-emerald-200">
+              {event.category}
+            </span>
+            {event.feeStatus === FEE_STATUS.FREE_CONFIRMED && (
+              <span className="px-3 py-1 rounded-full bg-emerald-500 text-[#08090D] text-xs font-bold">
+                FREE (Verified)
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -113,26 +138,52 @@ export default function EventDetails() {
               {event.description}
             </p>
 
-            {/* Organizer Info */}
-            <div className="rounded-[14px] bg-white/[0.03] border border-white/[0.07] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <p className="text-[11px] uppercase tracking-wider text-[#92929D]">
-                  Organized By
+            {/* Eligibility & Contact */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="rounded-[14px] bg-white/[0.03] border border-white/[0.07] p-3.5">
+                <p className="text-[11px] uppercase tracking-wider text-[#92929D] flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  Eligibility
                 </p>
-                <p className="text-sm font-semibold text-white mt-0.5">
-                  {event.organizer}
+                <p className="text-xs text-white mt-1 leading-relaxed">
+                  {event.eligibility || 'All KIIT University students'}
                 </p>
               </div>
-              <a
-                href={`mailto:${event.organizerEmail}`}
-                className="inline-flex items-center gap-1.5 text-xs text-emerald-300 hover:text-emerald-200"
-              >
-                <Mail className="w-3.5 h-3.5" />
-                <span>{event.organizerEmail}</span>
-              </a>
+
+              <div className="rounded-[14px] bg-white/[0.03] border border-white/[0.07] p-3.5">
+                <p className="text-[11px] uppercase tracking-wider text-[#92929D] flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-teal-400" />
+                  Organizer & Contact
+                </p>
+                <p className="text-xs font-semibold text-white mt-1">
+                  {event.organizer}
+                </p>
+                <p className="text-[11px] text-emerald-300 mt-0.5">
+                  {event.contactInfo || event.organizerEmail}
+                </p>
+              </div>
             </div>
 
-            {/* 4. AI Event Summarizer */}
+            {/* Official Source Link */}
+            {event.sourceUrl && (
+              <div className="rounded-[14px] bg-white/[0.025] border border-white/[0.07] p-3.5 flex items-center justify-between gap-3 text-xs">
+                <div>
+                  <span className="text-[#92929D]">Official Source: </span>
+                  <span className="text-white font-medium">{event.eventSource}</span>
+                </div>
+                <a
+                  href={event.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-emerald-300 hover:text-emerald-200 font-medium"
+                >
+                  <span>View Original</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            )}
+
+            {/* AI Event Summarizer */}
             <div className="rounded-[16px] bg-[#0E0F14] border border-emerald-500/25 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -191,7 +242,7 @@ export default function EventDetails() {
             </div>
           </div>
 
-          {/* Right Registration Card */}
+          {/* Right Registration & Verification Card */}
           <div className="lg:col-span-4 rounded-[16px] bg-[#0E0F14] border border-white/[0.08] p-5 flex flex-col justify-between gap-4">
             <div className="space-y-3 text-xs">
               <div className="flex items-start gap-2.5">
@@ -222,44 +273,72 @@ export default function EventDetails() {
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-white/[0.07]">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="inline-flex items-center gap-1.5 text-[#92929D]">
-                    <Users className="w-3.5 h-3.5" />
-                    Capacity
-                  </span>
-                  <span className="font-semibold text-white">
-                    {seatsLeft} seats left
-                  </span>
-                </div>
-                <div className="w-full h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full"
-                    style={{ width: `${fillPct}%` }}
-                  />
+              <div className="flex items-start gap-2.5">
+                <Tag className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-[#92929D]">Entry Fee</p>
+                  <p className="font-semibold text-white">
+                    {event.feeStatus === FEE_STATUS.FREE_CONFIRMED
+                      ? 'Free (Verified)'
+                      : event.feeStatus === FEE_STATUS.PAID_CONFIRMED
+                      ? event.entryFee
+                      : 'Fee not announced'}
+                  </p>
                 </div>
               </div>
+
+              {seatsLeft !== null && (
+                <div className="pt-2 border-t border-white/[0.07]">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="inline-flex items-center gap-1.5 text-[#92929D]">
+                      <Users className="w-3.5 h-3.5" />
+                      Capacity
+                    </span>
+                    <span className="font-semibold text-white">
+                      {seatsLeft} seats left
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-[#17D059] to-teal-500 rounded-full"
+                      style={{ width: `${fillPct}%` }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="flex flex-col gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => toggleRegister(event.id)}
-                className={`w-full py-2.5 rounded-full text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                  event.registered
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                    : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-[0_6px_24px_rgba(23,208,89,0.3)]'
-                }`}
-              >
-                {event.registered ? (
-                  <>
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Registered · Cancel Spot</span>
-                  </>
-                ) : (
-                  <span>Register Now</span>
-                )}
-              </button>
+              {hasExternalReg ? (
+                <a
+                  href={event.registrationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-2.5 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center gap-2 bg-gradient-to-r from-[#17D059] to-teal-500 text-[#08090D] shadow-[0_6px_24px_rgba(23,208,89,0.3)] hover:opacity-95"
+                >
+                  <span>Register on Official KIIT Site</span>
+                  <ExternalLink className="w-4 h-4" />
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => toggleRegister(event.id)}
+                  className={`w-full py-2.5 rounded-full text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                    event.registered
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                      : 'bg-gradient-to-r from-[#17D059] to-teal-500 text-[#08090D] font-bold shadow-[0_6px_24px_rgba(23,208,89,0.3)]'
+                  }`}
+                >
+                  {event.registered ? (
+                    <>
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Registered · Cancel Spot</span>
+                    </>
+                  ) : (
+                    <span>Register Now</span>
+                  )}
+                </button>
+              )}
 
               <button
                 type="button"
